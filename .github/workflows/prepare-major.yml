@@ -1,0 +1,15 @@
+name: Prepare major
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    uses: ./.github/workflows/prepare-release.yml
+    with:
+      increment: major
+    secrets:
+      EZRA_RELEASE_APP_PRIVATE_KEY: ${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}

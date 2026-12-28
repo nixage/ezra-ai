@@ -101,9 +101,10 @@ of configuring it so npm can validate it.
    for each publisher. Grant feature-branch push and release-tag creation access to people trusted to publish Ezra
    releases. The [CLI manifest](../../packages/cli/package.json) declares the publishing repository. Confirm npm
    scope access before the first public release.
-2. **Prepare a version from `main`.** In GitHub Actions, open the [Main workflow](../../.github/workflows/main.yml),
-   select **Run workflow**, and choose `patch`, `minor`, or `major`. The workflow updates the workspace and CLI
-   versions and lockfile, commits the bump, and runs checks on that commit before merging it into `develop`.
+2. **Prepare a version from `main`.** In GitHub Actions, open [Prepare patch](../../.github/workflows/prepare-patch.yml),
+   [Prepare minor](../../.github/workflows/prepare-minor.yml), or [Prepare major](../../.github/workflows/prepare-major.yml).
+   Open the **Run workflow** menu, select `main`, and click **Run workflow**. The workflow updates the workspace and
+   CLI versions and lockfile, commits the bump, and runs checks on that commit before merging it into `develop`.
    It pushes the updates to `main` and `develop` together with the `prepared-release-<version>` tag in a single
    atomic push using the private `nixage-ezra-release` GitHub App. If the merge conflicts, resolve the conflict
    between `main` and `develop` before preparing the release again. Restrict creation of these tags to the identity
@@ -111,8 +112,8 @@ of configuring it so npm can validate it.
 3. **Create and push the Git tag.** Create `release-<version>` at the commit recorded by the corresponding
    `prepared-release-<version>` tag. For example, fetch the tags and run `git tag release-0.0.6 prepared-release-0.0.6`.
    Pushing `release-0.0.6` starts the [Stable workflow](../../.github/workflows/stable.yml). It verifies that both tags
-   point to the same commit in `main` and that the release tag matches the package version. It then runs
-   `cli:publish:stable` to build the CLI and publish it to npm under `latest`.
+   point to the same commit in `main` and that the release tag matches the package version. It then builds the CLI and
+   publishes it to npm under `latest`.
 4. **Verify the release.** Check that `@ezra-ai/cli@latest` resolves to the expected version, then smoke-test
    the CLI from a clean prefix. To share release notes, create a GitHub Release from the existing tag.
 5. **Recover a failed release.** If npm has yet to accept the version, re-run the Stable workflow for the same tag.
@@ -121,8 +122,9 @@ of configuring it so npm can validate it.
 
 Install the private `nixage-ezra-release` GitHub App only on this repository with **Contents: Read and write**.
 In the `release-prepare` GitHub environment, allow deployments from `main` and store the app's client ID as
-`EZRA_RELEASE_APP_CLIENT_ID` and its private key as `EZRA_RELEASE_APP_PRIVATE_KEY`. Main uses the app to obtain a
-short-lived token for its atomic push. App pushes to `develop` run checks and skip the candidate publish job.
+`EZRA_RELEASE_APP_CLIENT_ID` and its private key as `EZRA_RELEASE_APP_PRIVATE_KEY`. The
+[shared preparation workflow](../../.github/workflows/prepare-release.yml) uses the app to obtain a short-lived token
+for its atomic push. App pushes to `develop` run checks and skip the candidate publish job.
 
 Use two active rulesets for `main`. Keep deletion and force-push protection in `Protect main` with an empty bypass
 list. In `Require PR + CI`, require pull requests, zero approvals, resolved conversations, and the `Verify changes`
