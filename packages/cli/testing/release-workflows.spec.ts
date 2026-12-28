@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
@@ -28,8 +37,7 @@ type Workflow = {
     {
       if?: string;
       name?: string;
-      needs?: string;
-      outputs?: Record<string, string>;
+      needs?: string | string[];
       environment?: string;
       concurrency?: { group: string; queue?: string };
       permissions?: Record<string, string>;
@@ -53,9 +61,23 @@ function readWorkflow(file: string) {
   return parse(readFileSync(join(workflowDirectory, file), 'utf8')) as Workflow;
 }
 
+function readCiAction(name: string) {
+  const path = join(workspace, '.github/actions', name, 'action.yml');
+  return parse(readFileSync(path, 'utf8')) as {
+    inputs?: Record<string, { required?: boolean }>;
+    runs: { using: string; steps: NonNullable<Workflow['jobs'][string]['steps']> };
+  };
+}
+
 function step(workflow: string, job: string, name: string) {
   const candidate = readWorkflow(workflow).jobs[job]?.steps?.find((item) => item.name === name);
   if (!candidate?.run) throw new Error(`Missing ${name} in ${workflow}`);
+  return { run: candidate.run, env: candidate.env };
+}
+
+function releaseStep(name: string) {
+  const candidate = readCiAction('prepare-release').runs.steps.find((item) => item.name === name);
+  if (!candidate?.run) throw new Error(`Missing ${name} in prepare-release action`);
   return { run: candidate.run, env: candidate.env };
 }
 
@@ -92,36 +114,16 @@ function readManifest(directory: string) {
   };
 }
 
-function runCandidate(workflow: 'feature' | 'develop', changes: NodeJS.ProcessEnv) {
-  const publish = step(`${workflow}.yml`, 'publish', 'Publish candidate package');
-  const env = {
-    ...publish.env,
-    GITHUB_REF_NAME: workflow === 'feature' ? 'feature/ez-10-docs' : 'develop',
-    GITHUB_RUN_NUMBER: '31',
-    ...changes,
-  };
-  if (workflow === 'develop') return run(publish.run, env);
-
-  const validate = step('feature.yml', 'checks', 'Validate feature branch');
-  const output = join(sandbox, 'feature-output');
-  const check = run(validate.run, { ...env, GITHUB_OUTPUT: output });
-  if (check.status !== 0) return check;
-
-  const tag = readFileSync(output, 'utf8').match(/^tag=(.*)$/m)?.[1];
-  return run(publish.run, { ...env, RELEASE_TAG: tag });
+function runDevelopCandidate(changes: NodeJS.ProcessEnv) {
+  const publish = step('ci.yml', 'publish', 'Publish candidate package');
+  return run(publish.run, { ...publish.env, ...changes });
 }
 
-function probeFeatureRelease(changes: NodeJS.ProcessEnv = {}) {
-  writeManifest('.', { version: '0.0.5' });
-  writeFileSync(
-    join(bin, 'npm'),
-    `#!/bin/sh
-test "$*" = 'run ci:release:publish -- --configuration=rc --skip-nx-cache' || exit 1
-printf '%s\n' "$RELEASE_VERSION" "$RELEASE_TAG"
-`,
-    { mode: 0o755 },
-  );
-  return runCandidate('feature', changes);
+function validateFeatureBranch(branch: string) {
+  const validate = readCiAction('validate-feature-branch').runs.steps[0];
+  if (!validate?.run) throw new Error('Missing feature branch validation');
+  expect(validate.env).toEqual({ FEATURE_BRANCH: '${{ inputs.branch }}' });
+  return run(validate.run, { FEATURE_BRANCH: branch });
 }
 
 type StableHistory = 'prepared' | 'unmarked' | 'later-main-commit';
@@ -157,9 +159,9 @@ git update-ref refs/remotes/origin/main HEAD`,
   );
   if (repository.status !== 0) throw new Error(repository.stdout + repository.stderr);
 
-  const validate = step('stable.yml', 'publish', 'Validate release tag');
-  const verify = step('stable.yml', 'publish', 'Verify release commit');
-  const publish = step('stable.yml', 'publish', 'Publish stable package');
+  const validate = step('release.yml', 'publish', 'Validate release tag');
+  const verify = step('release.yml', 'publish', 'Verify release commit');
+  const publish = step('release.yml', 'publish', 'Publish stable package');
   return run(`${validate.run}\n${verify.run}\n${publish.run}`, {
     ...gitEnv,
     ...validate.env,
@@ -200,7 +202,7 @@ git switch --quiet --detach "$base"`,
   writeManifest('.', { name: 'ezra-ai', version: '0.0.6' });
   writeManifest('packages/cli', { name: '@ezra-ai/cli', version: '0.0.6' });
   writeFileSync(lockfile, JSON.stringify({ name: 'ezra-ai', version: '0.0.6', lockfileVersion: 3 }));
-  const commit = step('prepare-release.yml', 'prepare', 'Commit release version');
+  const commit = releaseStep('Commit release version');
   const committed = run(commit.run, env);
   if (committed.status !== 0) throw new Error(committed.stdout + committed.stderr);
 
@@ -217,7 +219,7 @@ test "$*" = 'auth setup-git --hostname github.com' && test "$GH_TOKEN" = 'releas
 function prepareAndSynchronizeDevelop(conflict = false) {
   const env = prepareReleaseCommit(conflict);
   const pushArguments = join(sandbox, 'push-arguments');
-  const push = step('prepare-release.yml', 'prepare', 'Push release commit');
+  const push = releaseStep('Push release commit');
   const result = run(
     `git() {
   if [ "$1" = push ]; then
@@ -293,36 +295,29 @@ test "$1" = publish && test "$FAIL_PUBLISH" != true
     ACTIONS_ID_TOKEN_REQUEST_URL: undefined,
     FAIL_PUBLISH: changes['FAIL_PUBLISH'] ?? '',
   };
-  const result =
-    configuration === 'stable'
-      ? runStable(env, stableHistory)
-      : runCandidate(configuration === 'rc' ? 'feature' : 'develop', env);
-  return { result, commands };
+  if (configuration === 'stable') return { result: runStable(env, stableHistory), commands };
+  if (configuration === 'next') return { result: runDevelopCandidate(env), commands };
+  return {
+    result: run('npm run ci:release:publish -- --configuration=rc --skip-nx-cache', {
+      RELEASE_VERSION: '0.0.5-rc.31',
+      RELEASE_TAG: 'feature-ez-10',
+      ...env,
+    }),
+    commands,
+  };
 }
 
-it('passes a new RC version and the same task tag to the CI release command', () => {
-  const result = probeFeatureRelease({ GITHUB_RUN_NUMBER: '32' });
-
-  expect(result.status).toBe(0);
-  expect(result.stdout.trim().split('\n')).toEqual(['0.0.5-rc.32', 'feature-ez-10']);
+it.each(['feature/ez-10-docs', 'feature/ez-123-fix-release-docs'])('accepts feature branch %s', (branch) => {
+  expect(validateFeatureBranch(branch).status).toBe(0);
 });
 
-it('uses only the task number when a feature branch has a multiword slug', () => {
-  const result = probeFeatureRelease({ GITHUB_REF_NAME: 'feature/ez-123-fix-release-docs' });
-
-  expect(result.status).toBe(0);
-  expect(result.stdout.trim().split('\n')).toEqual(['0.0.5-rc.31', 'feature-ez-123']);
-});
-
-it.each(['feature/ez-10-docs.BAD', 'feature/ez-10-docs--foo', 'feature/ez-10-docs-'])(
-  'rejects malformed feature branch %s before building or publishing',
+it.each(['develop', 'main', 'feature/ez-10-docs.BAD', 'feature/ez-10-docs--foo', 'feature/ez-10-docs-'])(
+  'rejects malformed feature branch %s',
   (branch) => {
-    const { result, commands } = publishPackage('rc', { GITHUB_REF_NAME: branch });
+    const result = validateFeatureBranch(branch);
 
-    expect(result.status).not.toBe(0);
+    expect(result.status).toBe(1);
     expect(result.stderr).toContain('Expected feature/ez-<number>-<slug>.');
-    expect(() => readManifest('dist/ezra-ai-cli')).toThrow();
-    expect(() => readFileSync(commands, 'utf8')).toThrow();
   },
 );
 
@@ -335,96 +330,179 @@ it('stops the RC build before versioning or publishing if Foundation resources a
   expect(() => readFileSync(commands, 'utf8')).toThrow();
 });
 
-it('keeps each workflow on its own events and limits OIDC to publishing packages or coverage', () => {
-  const feature = readWorkflow('feature.yml');
-  const develop = readWorkflow('develop.yml');
-  const main = readWorkflow('main.yml');
-  const stable = readWorkflow('stable.yml');
+it('routes branch checks through one workflow and limits OIDC to publishing packages or coverage', () => {
+  const ci = readWorkflow('ci.yml');
 
-  expect(feature.on).toEqual({ push: { branches: ['feature/ez-[0-9]+-[a-z0-9]*'] }, pull_request: null });
-  expect(develop.on).toEqual({ push: { branches: ['develop'] } });
-  expect(main.on).toEqual({ push: { branches: ['main'] } });
-  expect(stable.on).toEqual({ push: { tags: ['release-*'] } });
-
-  for (const [workflow, releaseJob, environment] of [
-    [feature, 'publish', 'npm-feature'],
-    [develop, 'publish', 'npm-next'],
-  ] as const) {
-    expect(workflow.permissions).toEqual({ contents: 'read' });
-    expect(Object.keys(workflow.jobs).sort()).toEqual(['checks', releaseJob]);
-    expect(workflow.jobs['checks']?.permissions?.['id-token']).toBeUndefined();
-    expect(workflow.jobs[releaseJob]?.environment).toBe(environment);
-    expect(workflow.jobs[releaseJob]?.permissions?.['id-token']).toBe('write');
+  for (const obsolete of ['feature.yml', 'develop.yml', 'main.yml']) {
+    expect(existsSync(join(workflowDirectory, obsolete))).toBe(false);
   }
-  expect(feature.jobs['publish']?.needs).toBe('checks');
-  expect(feature.jobs['publish']?.if).toBe("github.event_name == 'push' && vars.PUBLISH_FEATURE_RC == 'true'");
-  expect(feature.jobs['checks']?.steps?.[0]).toMatchObject({
-    id: 'feature',
-    if: "github.event_name == 'push'",
-    name: 'Validate feature branch',
+  expect(ci.on).toEqual({
+    pull_request: { branches: ['develop'] },
+    push: { branches: ['feature/ez-[0-9]+-[a-z0-9]*', 'develop', 'main'] },
   });
-  expect(feature.jobs['checks']?.outputs).toEqual({ tag: '${{ steps.feature.outputs.tag }}' });
-  expect(step('feature.yml', 'publish', 'Publish candidate package').env?.['RELEASE_TAG']).toBe(
-    '${{ needs.checks.outputs.tag }}',
-  );
-  expect(develop.jobs['publish']?.needs).toBe('checks');
-  expect(main.permissions).toEqual({ contents: 'read' });
-  expect(Object.keys(main.jobs).sort()).toEqual(['checks', 'coverage']);
-  expect(main.jobs['checks']?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
-  expect(feature.jobs['checks']?.name).toBe('Verify changes');
-  expect(develop.jobs['publish']?.if).toBe("github.actor != 'nixage-ezra-release[bot]'");
-  expect(stable.permissions).toEqual({ contents: 'read' });
-  expect(Object.keys(stable.jobs)).toEqual(['publish']);
-  expect(stable.jobs['publish']?.environment).toBe('npm-stable');
-  expect(stable.jobs['publish']?.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
+
+  expect(ci.permissions).toEqual({ contents: 'read' });
+  expect(Object.keys(ci.jobs).sort()).toEqual([
+    'codecov',
+    'codestyle',
+    'coverage',
+    'publish',
+    'test',
+    'validate-feature-branch',
+    'verify-changes',
+  ]);
+  expect(
+    Object.keys(ci.jobs)
+      .filter((job) => ci.jobs[job]?.permissions?.['id-token'] !== undefined)
+      .sort(),
+  ).toEqual(['codecov', 'publish']);
+  expect(ci.jobs['publish']).toMatchObject({
+    needs: 'coverage',
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/develop' && github.actor != 'nixage-ezra-release[bot]'",
+    environment: 'npm-next',
+    permissions: { contents: 'read', 'id-token': 'write' },
+  });
 });
 
-it.each(['patch', 'minor', 'major'])('exposes a manual %s preparation with a fixed increment', (increment) => {
-  const workflow = readWorkflow(`prepare-${increment}.yml`);
+it('reports the required verification checks only for pull requests and develop pushes', () => {
+  const { jobs } = readWorkflow('ci.yml');
+  const checkout = { uses: 'actions/checkout@v7', with: { 'persist-credentials': false } };
 
-  expect(workflow.name).toBe(`Prepare ${increment}`);
-  expect(workflow.on).toEqual({ workflow_dispatch: null });
-  expect(workflow.permissions).toEqual({ contents: 'read' });
-  expect(workflow.jobs).toEqual({
-    prepare: {
-      uses: './.github/workflows/prepare-release.yml',
-      with: { increment },
-      secrets: { EZRA_RELEASE_APP_PRIVATE_KEY: '${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}' },
+  expect(jobs['verify-changes']).toMatchObject({
+    name: "${{ github.event_name == 'pull_request' && 'Verify changes' || github.ref == 'refs/heads/develop' && 'Verify develop' || 'Verify CI' }}",
+    needs: ['coverage', 'publish'],
+    if: "${{ always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop') }}",
+    steps: [
+      checkout,
+      {
+        uses: './.github/actions/verify-changes',
+        with: {
+          'coverage-result': '${{ needs.coverage.result }}',
+          'publish-result': '${{ needs.publish.result }}',
+          'expected-publish-result':
+            "${{ (github.event_name == 'pull_request' || github.actor == 'nixage-ezra-release[bot]') && 'skipped' || 'success' }}",
+        },
+      },
+    ],
+  });
+});
+
+it.each([
+  ['success', 'success', 'success', 0],
+  ['failure', 'success', 'success', 1],
+  ['skipped', 'success', 'success', 1],
+  ['cancelled', 'success', 'success', 1],
+  ['success', 'failure', 'success', 1],
+  ['success', 'cancelled', 'success', 1],
+  ['success', 'skipped', 'success', 1],
+  ['success', 'skipped', 'skipped', 0],
+  ['success', 'success', 'skipped', 1],
+])('verifies CI %s and publish %s against expected publish %s', (coverage, publish, expected, status) => {
+  const path = join(workspace, '.github/actions/verify-changes/action.yml');
+  const action = parse(readFileSync(path, 'utf8')) as {
+    inputs: Record<string, { default?: string }>;
+    runs: { using: string; steps: Array<{ run: string; shell: string; env: Record<string, string> }> };
+  };
+  expect(action.inputs['publish-result']?.default).toBe('success');
+  expect(action.inputs['expected-publish-result']?.default).toBe('success');
+  expect(action.runs.using).toBe('composite');
+  const verification = action.runs.steps[0];
+  if (!verification) throw new Error('Missing shared verification step');
+  expect(verification.shell).toBe('bash');
+  expect(verification.env).toEqual({
+    COVERAGE_RESULT: '${{ inputs.coverage-result }}',
+    PUBLISH_RESULT: '${{ inputs.publish-result }}',
+    EXPECTED_PUBLISH_RESULT: '${{ inputs.expected-publish-result }}',
+  });
+  expect(
+    run(verification.run, {
+      COVERAGE_RESULT: coverage,
+      PUBLISH_RESULT: publish,
+      EXPECTED_PUBLISH_RESULT: expected,
+    }).status,
+  ).toBe(status);
+});
+
+it('prepares a selected release increment on main and publishes only on new release tags', () => {
+  const workflow = readWorkflow('release.yml');
+
+  for (const obsolete of ['prepare-patch.yml', 'prepare-minor.yml', 'prepare-major.yml', 'stable.yml']) {
+    expect(existsSync(join(workflowDirectory, obsolete))).toBe(false);
+  }
+  expect(workflow.name).toBe('Release');
+  expect(workflow.on).toEqual({
+    workflow_dispatch: {
+      inputs: {
+        increment: {
+          description: 'Version increment',
+          type: 'choice',
+          required: true,
+          default: 'patch',
+          options: ['patch', 'minor', 'major'],
+        },
+      },
     },
+    push: { tags: ['release-*'] },
   });
+  expect(workflow.permissions).toEqual({ contents: 'read' });
+  expect(workflow).not.toHaveProperty('concurrency');
+  expect(Object.keys(workflow.jobs).sort()).toEqual(['prepare-release', 'publish']);
+  expect(workflow.jobs['prepare-release']).toEqual({
+    name: 'Prepare release',
+    if: "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",
+    'runs-on': 'ubuntu-latest',
+    environment: 'release-prepare',
+    permissions: { actions: 'read', contents: 'read' },
+    concurrency: { group: 'prepare-stable-release', queue: 'max' },
+    steps: [
+      {
+        uses: 'actions/checkout@v7',
+        with: { ref: '${{ github.sha }}', 'fetch-depth': 0, 'persist-credentials': false },
+      },
+      {
+        uses: './.github/actions/prepare-release',
+        with: {
+          increment: '${{ inputs.increment }}',
+          'app-client-id': '${{ vars.EZRA_RELEASE_APP_CLIENT_ID }}',
+          'app-private-key': '${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}',
+        },
+      },
+    ],
+  });
+  expect(workflow.jobs['publish']).toMatchObject({
+    name: 'Publish stable package',
+    if: "github.event_name == 'push' && github.event.created",
+    environment: 'npm-stable',
+    concurrency: { group: 'npm-publish-latest', queue: 'max' },
+  });
+  expect(workflow.jobs['publish']?.needs).toBeUndefined();
+  expect(workflow.jobs['publish']?.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
 });
 
-it('shares one main-only release job and queue across the manual workflows', () => {
-  const workflow = readWorkflow('prepare-release.yml');
+it('shares the release preparation steps through a composite action', () => {
+  const action = readCiAction('prepare-release');
 
-  expect(Object.keys(workflow.on)).toEqual(['workflow_call']);
-  expect(workflow.on['workflow_call']?.inputs).toMatchObject({ increment: { type: 'string', required: true } });
-  expect(workflow.on['workflow_call']?.secrets).toEqual({ EZRA_RELEASE_APP_PRIVATE_KEY: { required: true } });
-  expect(workflow.permissions).toEqual({ contents: 'read' });
-  expect(Object.keys(workflow.jobs)).toEqual(['prepare']);
-  expect(workflow.jobs['prepare']).toMatchObject({
-    if: "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",
-    environment: 'release-prepare',
-    concurrency: { group: 'prepare-stable-release', queue: 'max' },
-  });
-  expect(workflow.jobs['prepare']?.permissions).toBeUndefined();
-  expect(workflow.jobs['prepare']?.steps?.[0]?.with).toMatchObject({
-    ref: '${{ github.sha }}',
-    'fetch-depth': 0,
-    'persist-credentials': false,
+  expect(action.runs.using).toBe('composite');
+  expect(action.inputs).toMatchObject({
+    increment: { required: true },
+    'app-client-id': { required: true },
+    'app-private-key': { required: true },
   });
 });
 
 it('uploads the successful Main checks Cobertura report to Codecov without a stored token', () => {
-  const { jobs } = readWorkflow('main.yml');
+  const { jobs } = readWorkflow('ci.yml');
 
-  expect(jobs['checks']?.permissions?.['id-token']).toBeUndefined();
-  expect(jobs['coverage']).toMatchObject({
-    needs: 'checks',
+  expect(jobs['codecov']).toMatchObject({
+    needs: 'coverage',
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main'",
     permissions: { contents: 'read', 'id-token': 'write' },
     steps: [
       { uses: 'actions/checkout@v7', with: { 'persist-credentials': false } },
-      { uses: 'actions/download-artifact@v8', with: { name: 'test-reports', path: 'test-artifacts/jest/' } },
+      {
+        uses: 'actions/download-artifact@v8',
+        with: { name: 'coverage-report', path: 'test-artifacts/jest/' },
+      },
       {
         with: {
           use_oidc: true,
@@ -435,39 +513,102 @@ it('uploads the successful Main checks Cobertura report to Codecov without a sto
       },
     ],
   });
-  expect(jobs['coverage']?.steps?.[2]?.uses).toMatch(/^codecov\/codecov-action@[0-9a-f]{40}$/);
-  expect(jobs['coverage']?.if).toBeUndefined();
+  expect(jobs['codecov']?.steps?.[2]?.uses).toMatch(/^codecov\/codecov-action@[0-9a-f]{40}$/);
 });
 
 it('validates the committed release before requesting the app token or pushing any refs', () => {
-  const { jobs } = readWorkflow('prepare-release.yml');
-  const steps = jobs['prepare']?.steps ?? [];
-  expect(steps.filter(({ name }) => name && !name.includes('reports')).map(({ name }) => name)).toEqual([
+  const { steps } = readCiAction('prepare-release').runs;
+  expect(steps.map(({ name, uses }) => name ?? uses)).toEqual([
+    'Require successful Main CI',
+    'actions/setup-node@v7',
     'Bump release version',
+    'Install dependencies',
+    'Format release changes',
     'Commit release version',
     'Check release commit',
     'Create release app token',
     'Push release commit',
   ]);
-  for (const name of ['Check release commit', 'Create release app token', 'Push release commit']) {
+  for (const name of [
+    'Require successful Main CI',
+    'Check release commit',
+    'Create release app token',
+    'Push release commit',
+  ]) {
     const releaseStep = steps.find((candidate) => candidate.name === name);
     expect(releaseStep?.if).toBeUndefined();
     expect(releaseStep?.['continue-on-error']).toBeUndefined();
   }
-  expect(step('prepare-release.yml', 'prepare', 'Check release commit').run).toBe(
-    step('main.yml', 'checks', 'Run checks').run,
-  );
+  const ciCommands = ['codestyle', 'test']
+    .flatMap((name) => readCiAction(name).runs.steps)
+    .map(({ run }) => run)
+    .filter(Boolean);
+  expect(releaseStep('Install dependencies')).toMatchObject({ run: 'npm ci', env: { HUSKY: '0' } });
+  expect(releaseStep('Format release changes').run).toBe('npm run ci:format');
+  expect(releaseStep('Check release commit').run.trim().split('\n')).toEqual(ciCommands);
   expect(steps.find(({ id }) => id === 'release-token')).toMatchObject({
     uses: 'actions/create-github-app-token@v3',
     with: {
-      'client-id': '${{ vars.EZRA_RELEASE_APP_CLIENT_ID }}',
-      'private-key': '${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}',
+      'client-id': '${{ inputs.app-client-id }}',
+      'private-key': '${{ inputs.app-private-key }}',
       'permission-contents': 'write',
     },
   });
-  expect(step('prepare-release.yml', 'prepare', 'Push release commit').env).toEqual({
+  expect(releaseStep('Push release commit').env).toEqual({
     GH_TOKEN: '${{ steps.release-token.outputs.token }}',
   });
+});
+
+it.each([
+  ['successful run for the selected commit', 'selected\tcompleted\tsuccess', '0', 0],
+  ['run for another commit', 'another\tcompleted\tsuccess', '0', 1],
+  ['running workflow', 'selected\tin_progress\t', '0', 1],
+  ['failed workflow', 'selected\tcompleted\tfailure', '0', 1],
+  ['cancelled workflow', 'selected\tcompleted\tcancelled', '0', 1],
+  ['missing workflow run', '', '0', 1],
+  ['API failure', '', '1', 1],
+])('requires Main CI before bump when API reports %s', (_scenario, response, apiExit, expectedExit) => {
+  const gate = releaseStep('Require successful Main CI');
+  expect(gate.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
+  const request = join(sandbox, 'main-ci-request');
+  writeFileSync(
+    join(bin, 'gh'),
+    `#!/bin/sh
+test "$GH_TOKEN" = 'workflow-test-token' || exit 2
+printf '%s\\n' "$@" > "$MAIN_CI_REQUEST"
+printf '%s\\n' "$MAIN_CI_RESPONSE"
+exit "$MAIN_CI_API_EXIT"
+`,
+    { mode: 0o755 },
+  );
+
+  const result = run(gate.run, {
+    GH_TOKEN: 'workflow-test-token',
+    GITHUB_REPOSITORY: 'nixage/ezra-ai',
+    GITHUB_SHA: 'selected',
+    MAIN_CI_REQUEST: request,
+    MAIN_CI_RESPONSE: response,
+    MAIN_CI_API_EXIT: apiExit,
+  });
+
+  expect(readFileSync(request, 'utf8').trim().split('\n')).toEqual([
+    'api',
+    '--method',
+    'GET',
+    'repos/nixage/ezra-ai/actions/workflows/ci.yml/runs',
+    '-f',
+    'branch=main',
+    '-f',
+    'event=push',
+    '-f',
+    'head_sha=selected',
+    '-F',
+    'per_page=1',
+    '--jq',
+    '.workflow_runs[0] // empty | [.head_sha, .status, .conclusion] | @tsv',
+  ]);
+  expect(result.status).toBe(expectedExit);
+  if (expectedExit !== 0) expect(result.stdout).toContain('::error::');
 });
 
 function createVersionBumpWorkspace() {
@@ -485,7 +626,7 @@ it.each([
   ['major', '2.0.0'],
 ])('prepares a %s version of %s in both manifests and the lockfile', (increment, version) => {
   const env = createVersionBumpWorkspace();
-  const bump = step('prepare-release.yml', 'prepare', 'Bump release version');
+  const bump = releaseStep('Bump release version');
   const result = run(bump.run, { ...env, INCREMENT: increment });
 
   if (result.status !== 0) throw new Error(result.stdout + result.stderr);
@@ -504,7 +645,7 @@ it('rejects an explicit version without changing either manifest or the lockfile
   const env = createVersionBumpWorkspace();
   const files = ['package.json', 'packages/cli/package.json', 'package-lock.json'];
   const before = files.map((file) => readFileSync(join(sandbox, file), 'utf8'));
-  const bump = step('prepare-release.yml', 'prepare', 'Bump release version');
+  const bump = releaseStep('Bump release version');
   expect(bump.env?.['INCREMENT']).toBe('${{ inputs.increment }}');
 
   const result = run(bump.run, { ...env, INCREMENT: '1.2.4' });
@@ -576,7 +717,7 @@ fi
       .map((line) => line.split('\t')[1]),
   ).toEqual(['refs/heads/develop', 'refs/heads/main']);
 
-  const push = step('prepare-release.yml', 'prepare', 'Push release commit');
+  const push = releaseStep('Push release commit');
   const result = run(push.run, env);
 
   expect(result.status).toBe(1);
@@ -586,24 +727,111 @@ fi
   expect(after.stdout).toBe(before.stdout);
 });
 
-it.each(['feature', 'develop'])('runs %s checks without building or transferring a candidate package', (workflow) => {
-  const { jobs } = readWorkflow(`${workflow}.yml`);
+it('installs CI dependencies with the workspace Node.js version and npm cache', () => {
+  expect(readCiAction('setup-ci').runs).toMatchObject({
+    using: 'composite',
+    steps: [
+      { uses: 'actions/setup-node@v7', with: { 'node-version-file': '.nvmrc', cache: 'npm' } },
+      { shell: 'bash', run: 'npm ci' },
+    ],
+  });
+});
 
-  expect(
-    jobs['checks']?.steps
-      ?.filter(({ id }) => id !== 'feature')
-      .map(({ run }) => run)
-      .filter(Boolean),
-  ).toEqual([
-    'npm ci',
-    'npm run ci:lint',
-    'npm run ci:typecheck',
-    'npm run ci:format:check',
-    'npm run ci:test:unit:all',
-  ]);
-  expect(jobs['checks']?.steps?.some(({ name }) => name === 'Upload candidate package')).toBe(false);
+it('runs lint, typecheck, and format checks from one local action', () => {
+  expect(readCiAction('codestyle').runs).toMatchObject({
+    using: 'composite',
+    steps: [
+      { shell: 'bash', run: 'npm run ci:lint' },
+      { shell: 'bash', run: 'npm run ci:typecheck' },
+      { shell: 'bash', run: 'npm run ci:format:check' },
+    ],
+  });
+});
+
+it('runs unit tests and uploads available reports even when tests fail', () => {
+  expect(readCiAction('test').runs).toMatchObject({
+    using: 'composite',
+    steps: [
+      { shell: 'bash', run: 'npm run ci:test:unit:all' },
+      {
+        if: '${{ !cancelled() }}',
+        uses: 'actions/upload-artifact@v7',
+        with: {
+          name: 'test-reports',
+          path: 'test-artifacts/jest/',
+          'if-no-files-found': 'ignore',
+          overwrite: true,
+        },
+      },
+    ],
+  });
+});
+
+it('collects Cobertura coverage from the uploaded test reports', () => {
+  expect(readCiAction('coverage').runs).toMatchObject({
+    using: 'composite',
+    steps: [
+      {
+        uses: 'actions/download-artifact@v8',
+        with: { name: 'test-reports', path: 'test-artifacts/jest/' },
+      },
+      {
+        uses: 'actions/upload-artifact@v7',
+        with: {
+          name: 'coverage-report',
+          path: 'test-artifacts/jest/cobertura-coverage.xml',
+          'if-no-files-found': 'error',
+          overwrite: true,
+        },
+      },
+    ],
+  });
+});
+
+it('validates feature branch names on pushes without setting up dependencies', () => {
+  const { jobs } = readWorkflow('ci.yml');
+
+  expect(jobs['validate-feature-branch']?.needs).toBeUndefined();
+  expect(jobs['validate-feature-branch']).toMatchObject({
+    if: "github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')",
+    steps: [
+      { uses: 'actions/checkout@v7', with: { 'persist-credentials': false } },
+      { uses: './.github/actions/validate-feature-branch', with: { branch: '${{ github.ref_name }}' } },
+    ],
+  });
+});
+
+it('runs the shared CI jobs in sequence for pull requests and pushes to develop or main', () => {
+  const { jobs } = readWorkflow('ci.yml');
+  const checkout = { uses: 'actions/checkout@v7', with: { 'persist-credentials': false } };
+
+  expect(jobs['codestyle']?.needs).toBeUndefined();
+  expect(jobs['codestyle']?.if).toBe(
+    "github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'",
+  );
+  expect(jobs['test']?.needs).toBe('codestyle');
+  expect(jobs['test']?.if).toBeUndefined();
+
+  for (const job of ['codestyle', 'test']) {
+    expect(jobs[job]?.steps).toEqual([
+      checkout,
+      { uses: './.github/actions/setup-ci' },
+      { uses: `./.github/actions/${job}` },
+    ]);
+  }
+  expect(jobs['coverage']?.needs).toBe('test');
+  expect(jobs['coverage']?.if).toBeUndefined();
+  expect(jobs['coverage']?.steps).toEqual([checkout, { uses: './.github/actions/coverage' }]);
+});
+
+it('builds the candidate in the publishing job from a fresh dependency install', () => {
+  const { jobs } = readWorkflow('ci.yml');
+
   expect(jobs['publish']?.steps?.some(({ uses }) => uses?.startsWith('actions/download-artifact@'))).toBe(false);
   expect(jobs['publish']?.steps?.some(({ run }) => run === 'npm ci --ignore-scripts')).toBe(true);
+  expect(jobs['publish']?.steps?.find(({ uses }) => uses === 'actions/setup-node@v7')).toMatchObject({
+    with: { 'package-manager-cache': false },
+  });
 });
 
 it('builds, versions and publishes the bundled CLI from dist using the Nx RC target', () => {
@@ -625,11 +853,11 @@ it('builds, versions and publishes the bundled CLI from dist using the Nx RC tar
   expect(readFileSync(commands, 'utf8').trim()).toBe('publish --tag feature-ez-10 --ignore-scripts');
 });
 
-it('builds, versions and publishes the bundled CLI for develop under the next tag', () => {
-  const { result, commands } = publishPackage('next', { GITHUB_RUN_NUMBER: '32' });
+it.each(['35670001', '35670002'])('publishes the bundled CLI under next using run ID %s', (runId) => {
+  const { result, commands } = publishPackage('next', { GITHUB_RUN_ID: runId, GITHUB_RUN_NUMBER: '32' });
 
   if (result.status !== 0) throw new Error(result.stdout + result.stderr);
-  expect(readManifest('dist/ezra-ai-cli').version).toBe('0.0.5-next.32');
+  expect(readManifest('dist/ezra-ai-cli').version).toBe(`0.0.5-next.${runId}`);
   expect(readManifest('packages/cli').version).toBe('0.0.5');
   expect(readFileSync(join(sandbox, 'dist/ezra-ai-cli/resources/foundation/example.md'), 'utf8')).toBe(
     '# Example resource\n',

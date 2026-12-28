@@ -5,11 +5,11 @@ description: How Ezra selects a Codex profile and where it stores plans and glob
 
 # Codex Profile
 
-Ezra selects the active Codex home from `CODEX_HOME`, falling back to `~/.codex`. It uses this home for shared agents, documentation, installation state, and global instructions. Shared skills always live in the OS user's `~/.agents/skills/`.
+Ezra selects the active Codex home from `CODEX_HOME`, falling back to `~/.codex`. Set `CODEX_HOME` to an absolute path with no leading or trailing whitespace so setup and the plan resolver select the same profile. Setup trims the value before checking that it is absolute. The plan resolver uses the supplied value as-is and resolves it against the working directory if it is relative. Ezra uses this home for shared agents, documentation, installation state, global instructions, and plans. Shared skills always live in the OS user's `~/.agents/skills/`.
 
 ## Profile Ownership
 
-The first setup records one Codex home for Ezra under that OS user. Use that home when running setup and opening Codex sessions. A later setup targeting another home reports the owner recorded in `~/.agents/.ezra-owner.json` and performs no writes.
+The first setup records one Codex home for Ezra under that OS user before it writes resources. Use that home when running setup and opening Codex sessions. A later setup targeting another home reports the owner recorded in `~/.agents/.ezra-owner.json` and performs no writes.
 
 ## Local Instructions
 
@@ -17,7 +17,7 @@ Put repository-specific rules in the project's `AGENTS.md`. In the selected prof
 
 ## Plan Storage
 
-Plans live under `<Codex home>/ezra/plans/<project-key>/`. The key identifies the canonical Git root and distinguishes separate checkouts with the same name. From a directory outside Git, Ezra uses the canonical working directory as the project root. Writing a plan creates the directory when needed.
+Plans live under `<Codex home>/ezra/plans/<project-key>/`. The key identifies the canonical Git root and distinguishes separate checkouts with the same name. The plan resolver requires `git` on `PATH` even outside a Git repository, where it uses the canonical working directory as the project root. Writing a plan creates the directory when needed.
 
 The writing, review, and execution skills use the same project directory. For review or execution, a supplied path can select an existing plan. Before execution, the workflow checks both the plan's status and the target checkout.
 
@@ -30,8 +30,9 @@ brainstorms and plans. From the repository, you can open a session with the plan
 
 ```sh
 ezra_plans_dir="${CODEX_HOME:-$HOME/.codex}/ezra/plans"
-mkdir -p "$ezra_plans_dir"
-codex --sandbox workspace-write --add-dir "$ezra_plans_dir"
+mkdir -p "$ezra_plans_dir" &&
+  ezra_plans_dir="$(cd -P -- "$ezra_plans_dir" && pwd)" &&
+  codex --sandbox workspace-write --add-dir "$ezra_plans_dir"
 ```
 
 For an existing plan, you can pass the project-specific subdirectory instead. See [the CLI reference](cli.md#setup) for the installed files.

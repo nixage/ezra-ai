@@ -1,0 +1,32 @@
+name: Verify changes
+description: Report whether the required CI and publish jobs completed as expected.
+
+inputs:
+  coverage-result:
+    description: Result of the coverage job and its prerequisite CI jobs.
+    required: true
+  publish-result:
+    description: Result of the publish job when the workflow defines one.
+    default: 'success'
+  expected-publish-result:
+    description: Expected publish result for this run.
+    default: 'success'
+
+runs:
+  using: composite
+  steps:
+    - name: Require expected job results
+      shell: bash
+      env:
+        COVERAGE_RESULT: ${{ inputs.coverage-result }}
+        PUBLISH_RESULT: ${{ inputs.publish-result }}
+        EXPECTED_PUBLISH_RESULT: ${{ inputs.expected-publish-result }}
+      run: |
+        if [[ "$COVERAGE_RESULT" != success ]]; then
+          echo "::error::Required CI jobs did not pass (coverage: $COVERAGE_RESULT)."
+          exit 1
+        fi
+        if [[ "$PUBLISH_RESULT" != "$EXPECTED_PUBLISH_RESULT" ]]; then
+          echo "::error::Publish reported $PUBLISH_RESULT, expected $EXPECTED_PUBLISH_RESULT."
+          exit 1
+        fi

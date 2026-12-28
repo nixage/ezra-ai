@@ -1,21 +1,52 @@
-name: Stable
+name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Version increment
+        type: choice
+        required: true
+        default: patch
+        options: [patch, minor, major]
   push:
     tags: ['release-*']
 
 permissions:
   contents: read
 
-concurrency:
-  group: npm-publish-latest
-  queue: max
-
 jobs:
+  prepare-release:
+    name: Prepare release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release-prepare
+    permissions:
+      actions: read
+      contents: read
+    concurrency:
+      group: prepare-stable-release
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-release
+        with:
+          increment: ${{ inputs.increment }}
+          app-client-id: ${{ vars.EZRA_RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}
+
   publish:
-    if: github.event.created
+    name: Publish stable package
+    if: github.event_name == 'push' && github.event.created
     runs-on: ubuntu-latest
     environment: npm-stable
+    concurrency:
+      group: npm-publish-latest
+      queue: max
     permissions:
       contents: read
       id-token: write
