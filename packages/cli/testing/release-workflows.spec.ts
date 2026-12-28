@@ -313,7 +313,7 @@ it('stops the RC build before versioning or publishing if Foundation resources a
   expect(() => readFileSync(commands, 'utf8')).toThrow();
 });
 
-it('keeps each workflow on its own events and grants OIDC only to its publish job', () => {
+it('keeps each workflow on its own events and limits OIDC to publishing packages or coverage', () => {
   const feature = readWorkflow('feature.yml');
   const develop = readWorkflow('develop.yml');
   const main = readWorkflow('main.yml');
@@ -351,7 +351,7 @@ it('keeps each workflow on its own events and grants OIDC only to its publish jo
   );
   expect(develop.jobs['publish']?.needs).toBe('checks');
   expect(main.permissions).toEqual({ contents: 'read' });
-  expect(Object.keys(main.jobs).sort()).toEqual(['checks', 'prepare']);
+  expect(Object.keys(main.jobs).sort()).toEqual(['checks', 'coverage', 'prepare']);
   expect(main.jobs['checks']?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
   expect(main.jobs['prepare']?.if).toContain("github.event_name == 'workflow_dispatch'");
   expect(main.jobs['prepare']?.if).toContain("github.ref == 'refs/heads/main'");
@@ -363,6 +363,31 @@ it('keeps each workflow on its own events and grants OIDC only to its publish jo
   expect(Object.keys(stable.jobs)).toEqual(['publish']);
   expect(stable.jobs['publish']?.environment).toBe('npm-stable');
   expect(stable.jobs['publish']?.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
+});
+
+it('uploads the successful Main checks Cobertura report to Codecov without a stored token', () => {
+  const { jobs } = readWorkflow('main.yml');
+
+  expect(jobs['checks']?.permissions?.['id-token']).toBeUndefined();
+  expect(jobs['prepare']?.permissions?.['id-token']).toBeUndefined();
+  expect(jobs['coverage']).toMatchObject({
+    needs: 'checks',
+    permissions: { contents: 'read', 'id-token': 'write' },
+    steps: [
+      { uses: 'actions/checkout@v7', with: { 'persist-credentials': false } },
+      { uses: 'actions/download-artifact@v8', with: { name: 'test-reports', path: 'test-artifacts/jest/' } },
+      {
+        with: {
+          use_oidc: true,
+          files: 'test-artifacts/jest/cobertura-coverage.xml',
+          disable_search: true,
+          fail_ci_if_error: true,
+        },
+      },
+    ],
+  });
+  expect(jobs['coverage']?.steps[2]?.uses).toMatch(/^codecov\/codecov-action@[0-9a-f]{40}$/);
+  expect(jobs['coverage']?.if).toBeUndefined();
 });
 
 it('validates the committed release before requesting the app token or pushing any refs', () => {

@@ -37,3 +37,6 @@ npm run ci:test:unit:all
 
 The CI test command includes checks for Markdown and packaged resources and generates JUnit and Cobertura reports under
 `test-artifacts/jest/`. The regular `npm test` run skips coverage by default.
+
+After checks on `main` pass, the Main workflow uploads the Cobertura report to [Codecov](https://app.codecov.io/github/nixage/ezra-ai/branch/main)
+using GitHub OIDC. The README badge shows coverage for `main`, and `test-reports` keeps the original XML for each CI run.
