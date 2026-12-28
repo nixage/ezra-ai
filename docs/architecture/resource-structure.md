@@ -21,12 +21,12 @@ Use Markdown with a `title` and a `description` in YAML frontmatter. Setup group
 
 ## Skills
 
-Each installed skill directory contains `SKILL.md` and may include assets or scripts that the skill uses. The `name` field and the directory name use the same `ezra-` prefix. Preserve the directory structure for links to adjacent assets.
+Each installed skill directory contains `SKILL.md` and may include assets or scripts that the skill uses. Use a lowercase, kebab-case `ezra-<name>` directory and match it in the `name` field. Skill directories from all modules share one installed directory, so choose a name unique among skills. Preserve the directory structure for links to adjacent assets.
 
 ## Agents
 
-Agent files use `ezra-<role>.toml`. Match the TOML `name` to the filename stem so the role name can be referenced in skill instructions.
+Use lowercase, kebab-case filenames in the form `ezra-<role>.toml`. Match the TOML `name` to the filename stem so the role name can be referenced in skill instructions. Agents from all modules share one installed directory, so choose a name unique among agents.
 
 ## Templates
 
-Ezra ships templates and other supporting files with the resources that consume them. A template embedded in an installed skill keeps its location relative to that skill. Run the packaged resource tests after changing links or template locations.
+Setup uses `foundation/templates/global-index.md.hbs` to generate `<Codex home>/ezra/docs/readme.md` from guide frontmatter. The Handlebars source stays in the package. Templates embedded in skills install with their skill and keep their relative locations. Run the packaged resource tests after changing links or template locations.

@@ -9,7 +9,7 @@ Ezra installs a set of shared engineering resources for Codex. Project teams kee
 
 ## Distribution Model
 
-The `ai-cli` Nx project contains the `ezra-ai` command, its resource sources, and their checks. The CLI build bundles
+The `cli` Nx project contains the `ezra-ai` command, its resource sources, and their checks. The CLI build bundles
 the command and resources in the `@ezra-ai/cli` npm package. See
 [Build and Release](../development/build-and-release.md) for archive verification.
 
@@ -19,6 +19,6 @@ The CLI resolves the selected Codex home, maps resources to the destinations in 
 
 ## Content Ownership
 
-A shared file belongs to Ezra when its installed path and prior hash match the manifest. The ownership record locks the shared skill directory to one Codex home. Ezra owns only its marked block in the profile's `AGENTS.md`. Users maintain the rest of that file, project instructions, and personal Codex configuration.
+The manifest records the paths and hashes of managed files. Setup checks those hashes before replacing or removing existing files and accepts a tracked file that already has the expected bytes. The ownership record locks the shared skill directory to one Codex home. Ezra owns only its marked block in the profile's `AGENTS.md`. Users maintain the rest of that file, project instructions, and personal Codex configuration.
 
 Plans belong to the user. The skills write and validate them in the [selected profile's plan directory](../reference/configuration.md#plan-storage). Setup updates the installed resources and preserves plan files.

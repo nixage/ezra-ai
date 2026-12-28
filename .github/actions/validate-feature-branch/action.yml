@@ -1,0 +1,20 @@
+name: Validate feature branch
+description: Require the source branch to follow the feature branch naming convention.
+
+inputs:
+  branch:
+    description: Feature branch to validate.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        FEATURE_BRANCH: ${{ inputs.branch }}
+      run: |
+        export LC_ALL=C
+        if [[ ! "$FEATURE_BRANCH" =~ ^feature/ez-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+          echo "Expected feature/ez-<number>-<slug>." >&2
+          exit 1
+        fi

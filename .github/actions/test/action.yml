@@ -1,0 +1,17 @@
+name: Run unit tests
+description: Run the CI test suite and retain its JUnit and Cobertura reports.
+
+runs:
+  using: composite
+  steps:
+    - name: Run unit tests
+      shell: bash
+      run: npm run ci:test:unit:all
+    - name: Upload test reports
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: test-reports
+        path: test-artifacts/jest/
+        if-no-files-found: ignore
+        overwrite: true

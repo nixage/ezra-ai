@@ -1,0 +1,13 @@
+name: Set up CI dependencies
+description: Set up the workspace Node.js version and install dependencies with the npm download cache.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - name: Install dependencies
+      shell: bash
+      run: npm ci

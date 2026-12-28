@@ -7,9 +7,9 @@ description: How shared Ezra resources link to one another after setup.
 
 ## Linking Principles
 
-Source links between shared resources use Ezra's virtual layout. This layout has `.agents/skills/`, `.codex/agents/`, and `docs/` under a common root. Setup rewrites links between those resources for the actual profile destinations.
+Use inline relative Markdown links for shared resources. Write them from the source file's location in Ezra's virtual layout, which puts `.agents/skills/`, `.codex/agents/`, and `docs/` under a common root. Setup rewrites local links and image destinations in `.md` files for the actual profile destinations. Unresolved destinations and local reference-style links or images cause setup to fail.
 
-Link to a shared resource only when the same installation provides it. Keep a skill's own attachments beside its `SKILL.md` and use relative links.
+Link to a shared resource only when the same installation provides it. Keep a skill's own attachments beside its `SKILL.md` and link to them the same way.
 
 ## Verification
 
