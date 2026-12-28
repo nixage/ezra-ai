@@ -1,0 +1,15 @@
+name: Prepare patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    uses: ./.github/workflows/prepare-release.yml
+    with:
+      increment: patch
+    secrets:
+      EZRA_RELEASE_APP_PRIVATE_KEY: ${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}
