@@ -339,7 +339,7 @@ it('keeps each workflow on its own events and limits OIDC to publishing packages
     expect(workflow.jobs[releaseJob]?.permissions?.['id-token']).toBe('write');
   }
   expect(feature.jobs['publish']?.needs).toBe('checks');
-  expect(feature.jobs['publish']?.if).toBe("github.event_name == 'push'");
+  expect(feature.jobs['publish']?.if).toBe("github.event_name == 'push' && vars.PUBLISH_FEATURE_RC == 'true'");
   expect(feature.jobs['checks']?.steps[0]).toMatchObject({
     id: 'feature',
     if: "github.event_name == 'push'",

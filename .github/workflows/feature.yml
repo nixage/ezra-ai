@@ -47,7 +47,7 @@ jobs:
           overwrite: true
 
   publish:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && vars.PUBLISH_FEATURE_RC == 'true'
     needs: checks
     runs-on: ubuntu-latest
     environment: npm-feature

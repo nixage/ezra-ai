@@ -1,9 +1,9 @@
 # Ezra
 
-[![npm version](https://img.shields.io/npm/v/%40ezra-ai%2Fcli?style=for-the-badge&logo=npm&color=CB3837)](https://www.npmjs.com/package/@ezra-ai/cli)
-[![Main CI](https://img.shields.io/github/actions/workflow/status/nixage/ezra-ai/main.yml?branch=main&event=push&style=for-the-badge&logo=githubactions&label=CI)](https://github.com/nixage/ezra-ai/actions/workflows/main.yml?query=branch%3Amain+event%3Apush)
-[![Code coverage on main](https://img.shields.io/codecov/c/github/nixage/ezra-ai/main?style=for-the-badge&logo=codecov)](https://app.codecov.io/github/nixage/ezra-ai/branch/main)
-[![MIT license](https://img.shields.io/github/license/nixage/ezra-ai?style=for-the-badge&color=0969DA)](https://github.com/nixage/ezra-ai/blob/main/LICENSE)
+[![npm version](https://img.shields.io/npm/v/%40ezra-ai%2Fcli?style=flat&color=CB3837)](https://www.npmjs.com/package/@ezra-ai/cli)
+[![Main CI](https://img.shields.io/github/actions/workflow/status/nixage/ezra-ai/main.yml?branch=main&event=push&style=flat&label=CI)](https://github.com/nixage/ezra-ai/actions/workflows/main.yml?query=branch%3Amain+event%3Apush)
+[![Code coverage on main](https://img.shields.io/codecov/c/github/nixage/ezra-ai/main?style=flat)](https://app.codecov.io/github/nixage/ezra-ai/branch/main)
+[![MIT license](https://img.shields.io/github/license/nixage/ezra-ai?style=flat&color=0969DA)](https://github.com/nixage/ezra-ai/blob/main/LICENSE)
 
 Ezra installs shared guides, skills, and agents for your Codex profile. After setup, start a new Codex session to use
 skills such as `$ezra-brainstorming`.
