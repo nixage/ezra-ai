@@ -48,8 +48,10 @@ The [Feature workflow](../../.github/workflows/feature.yml) runs on feature push
 the branch must match `feature/ez-<number>-<slug>`, with lowercase letters or digits in segments separated by single
 hyphens. The workflow rejects other branch names that match its push trigger before installing dependencies. The
 [Develop workflow](../../.github/workflows/develop.yml) runs on pushes to `develop`. Both workflows run lint,
-typecheck, formatting, and tests. After checks pass on a push, each workflow builds and publishes `dist/ezra-ai-cli`
-in its publish job using the registry and access from the package manifest. Pull requests run checks only.
+typecheck, formatting, and tests. Pull requests run checks only. Feature candidate publishing is off by default.
+To enable it, set the GitHub Actions repository variable `PUBLISH_FEATURE_RC` to `true`. When enabled, a feature push
+publishes `dist/ezra-ai-cli` after checks pass. Develop publishes its `next` candidate after checks pass on eligible
+pushes. Both publish jobs use the registry and access from the package manifest.
 
 | Workflow and source | GitHub environment | Version example | npm tag |
 | --- | --- | --- | --- |
