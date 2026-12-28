@@ -1,14 +1,6 @@
 name: Release
 
 on:
-  workflow_dispatch:
-    inputs:
-      increment:
-        description: Version increment
-        type: choice
-        required: true
-        default: patch
-        options: [patch, minor, major]
   push:
     tags: ['release-*']
 
@@ -16,29 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  prepare-release:
-    name: Prepare release
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: release-prepare
-    permissions:
-      actions: read
-      contents: read
-    concurrency:
-      group: prepare-stable-release
-      queue: max
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/prepare-release
-        with:
-          increment: ${{ inputs.increment }}
-          app-client-id: ${{ vars.EZRA_RELEASE_APP_CLIENT_ID }}
-          app-private-key: ${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}
-
   publish:
     name: Publish stable package
     if: github.event_name == 'push' && github.event.created
@@ -48,6 +17,7 @@ jobs:
       group: npm-publish-latest
       queue: max
     permissions:
+      actions: read
       contents: read
       id-token: write
     steps:
@@ -69,12 +39,26 @@ jobs:
             exit 1
           fi
       - name: Verify release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if ! prepared_sha="$(git rev-parse --verify --quiet "refs/tags/prepared-$GITHUB_REF_NAME^{commit}")" ||
-             [[ "$(git rev-parse HEAD)" != "$prepared_sha" ]] ||
-             ! git merge-base --is-ancestor "$prepared_sha" origin/main; then
-            echo "Release tag $GITHUB_REF_NAME must point to the prepared release commit." >&2
+          release_sha="$(git rev-parse HEAD)"
+          if ! git merge-base --is-ancestor "$release_sha" origin/main; then
+            echo "::error::Release tag $GITHUB_REF_NAME must point to a commit in main history."
+            exit 1
+          fi
+
+          if ! main_run="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=main -f event=push -f "head_sha=$release_sha" -F per_page=1 \
+            --jq '.workflow_runs[0] // empty | [.head_sha, .status, .conclusion] | @tsv')"; then
+            echo "::error::Unable to verify Main CI for $release_sha."
+            exit 1
+          fi
+
+          IFS=$'\t' read -r run_sha status conclusion <<< "$main_run"
+          if [[ "$run_sha" != "$release_sha" || "$status" != completed || "$conclusion" != success ]]; then
+            echo "::error::Main CI must succeed for $release_sha before publishing (status: ${status:-missing}, conclusion: ${conclusion:-none})."
             exit 1
           fi
       - run: npm ci --ignore-scripts

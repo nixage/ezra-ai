@@ -32,13 +32,13 @@ The [CI workflow](../../.github/workflows/ci.yml) runs jobs according to the eve
 
 | Event | Jobs |
 | --- | --- |
-| Push to a branch matching the feature push filter | Validate the feature branch name. |
-| Pull request into `develop` | Run full CI and report **Verify changes**. |
-| Push to `develop` | Run full CI, publish the `next` candidate on eligible pushes, and report **Verify develop**. |
-| Push to `main` | Run full CI and upload coverage to Codecov. |
+| Pull request into `main` | Run **Checks** on the proposed merge. |
+| Push to `main` | Run **Checks** and upload coverage to Codecov. |
 
-For `develop → main`, reuse the check from the push to `develop`. The
-[Release workflow](../../.github/workflows/release.yml) handles manual preparation and tag-triggered stable publishing.
+Feature changes enter CI when a pull request into `main` opens or updates. A push to a feature branch with an
+open pull request therefore starts one run through the pull request event. The
+[Release workflow](../../.github/workflows/release.yml) publishes stable versions when a maintainer pushes a
+`release-*` tag.
 
 ## Run CI Checks Locally
 
@@ -58,16 +58,12 @@ npm run ci:test:unit:all
 The CI test command includes checks for Markdown and packaged resources and generates JUnit and Cobertura reports under
 `test-artifacts/jest/`. The regular `npm test` run skips coverage by default.
 
-Full CI runs Codestyle, Test, and Coverage in order. Codestyle and Test use the
-[shared CI setup action](../../.github/actions/setup-ci/action.yml) to run `npm ci` with the workspace Node.js version
-and the npm download cache. The [shared Codestyle action](../../.github/actions/codestyle/action.yml) runs lint,
-typecheck, and format check. The [shared Test action](../../.github/actions/test/action.yml) runs the suite and uploads
-`test-reports`. The [shared Coverage action](../../.github/actions/coverage/action.yml) extracts the Cobertura XML
-into `coverage-report`. **Verify develop** uses the
-[shared verification action](../../.github/actions/verify-changes/action.yml) to check CI and candidate publishing.
-It accepts a skipped publish from the release app. The `main` ruleset uses **Verify develop** on the head
-commit of a `develop → main` pull request after the
-[required check is switched in GitHub](build-and-release.md#roll-out-the-ci-and-release-workflows).
-On `main`, the Codecov job downloads `coverage-report` and sends it to
+The CI checks job installs dependencies once using the [CI setup action](../../.github/actions/setup-ci/action.yml).
+It runs lint, typecheck, and formatting via the [Codestyle action](../../.github/actions/codestyle/action.yml), then
+the [Test action](../../.github/actions/test/action.yml) runs tests, checks the Cobertura file, and uploads JUnit and
+Cobertura together as `test-reports`. The job reports its result as **Checks** on every event.
+If a branch ruleset still expects an older check name, update that requirement before relying on the new
+workflow for merging.
+On `main`, the separate Codecov job downloads `test-reports` and sends the Cobertura report to
 [Codecov](https://app.codecov.io/github/nixage/ezra-ai/branch/main) using GitHub OIDC. The README badge
 shows coverage for `main`.
