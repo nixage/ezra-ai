@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   checks:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,10 +43,8 @@ jobs:
 
   prepare:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: checks
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    environment: release-prepare
     concurrency:
       group: prepare-stable-release
       queue: max
@@ -55,6 +53,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -62,15 +61,43 @@ jobs:
         env:
           INCREMENT: ${{ inputs.increment }}
         run: npm version "$INCREMENT" --workspaces --include-workspace-root --no-git-tag-version --ignore-scripts --package-lock-only --no-audit --no-fund
-      - name: Push release commit
+      - name: Commit release version
         run: |
           version="$(node -p 'require("./package.json").version')"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -u -- package.json package-lock.json ':(glob)packages/*/package.json'
           git commit -m "chore(release): v$version"
+      - name: Check release commit
+        run: |
+          npm ci
+          npm run ci:lint
+          npm run ci:typecheck
+          npm run ci:format:check
+          npm run ci:test:unit:all
+      - name: Upload release test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: test-artifacts/jest/
+          if-no-files-found: ignore
+          overwrite: true
+      - name: Create release app token
+        id: release-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.EZRA_RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Push release commit
+        env:
+          GH_TOKEN: ${{ steps.release-token.outputs.token }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
           release_sha="$(git rev-parse HEAD)"
           git switch --detach origin/develop
           git merge --no-ff -m "chore(release): v$version" "$release_sha"
+          gh auth setup-git --hostname github.com
           git push --atomic origin "$release_sha:refs/heads/main" HEAD:refs/heads/develop \
             "$release_sha:refs/tags/prepared-release-$version"

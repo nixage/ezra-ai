@@ -18,6 +18,7 @@ type Workflow = {
     string,
     {
       if?: string;
+      name?: string;
       needs?: string;
       outputs?: Record<string, string>;
       environment?: string;
@@ -187,9 +188,16 @@ git switch --quiet --detach "$base"`,
   writeManifest('.', { name: 'ezra-ai', version: '0.0.6' });
   writeManifest('packages/cli', { name: '@ezra-ai/cli', version: '0.0.6' });
   writeFileSync(lockfile, JSON.stringify({ name: 'ezra-ai', version: '0.0.6', lockfileVersion: 3 }));
+  const commit = step('main.yml', 'prepare', 'Commit release version');
+  const committed = run(commit.run, env);
+  if (committed.status !== 0) throw new Error(committed.stdout + committed.stderr);
+
   const push = step('main.yml', 'prepare', 'Push release commit');
   const result = run(
-    `git() {
+    `gh() {
+  test "$*" = 'auth setup-git --hostname github.com' && test "$GH_TOKEN" = 'release-app-test-token'
+}
+git() {
   if [ "$1" = push ]; then
     printf '%s\n' "$@" >> "$PUSH_ARGUMENTS"
   else
@@ -197,7 +205,7 @@ git switch --quiet --detach "$base"`,
   fi
 }
 ${push.run}`,
-    env,
+    { ...env, GH_TOKEN: 'release-app-test-token' },
   );
   return { result, pushArguments, env };
 }
@@ -344,15 +352,42 @@ it('keeps each workflow on its own events and grants OIDC only to its publish jo
   expect(develop.jobs['publish']?.needs).toBe('checks');
   expect(main.permissions).toEqual({ contents: 'read' });
   expect(Object.keys(main.jobs).sort()).toEqual(['checks', 'prepare']);
-  expect(main.jobs['checks']?.if).toBe("github.ref == 'refs/heads/main'");
-  expect(main.jobs['prepare']?.needs).toBe('checks');
+  expect(main.jobs['checks']?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
   expect(main.jobs['prepare']?.if).toContain("github.event_name == 'workflow_dispatch'");
   expect(main.jobs['prepare']?.if).toContain("github.ref == 'refs/heads/main'");
-  expect(main.jobs['prepare']?.permissions).toEqual({ contents: 'write' });
+  expect(main.jobs['prepare']?.environment).toBe('release-prepare');
+  expect(main.jobs['prepare']?.permissions?.['contents']).toBeUndefined();
+  expect(feature.jobs['checks']?.name).toBe('Verify changes');
+  expect(develop.jobs['publish']?.if).toBe("github.actor != 'nixage-ezra-release[bot]'");
   expect(stable.permissions).toEqual({ contents: 'read' });
   expect(Object.keys(stable.jobs)).toEqual(['publish']);
   expect(stable.jobs['publish']?.environment).toBe('npm-stable');
   expect(stable.jobs['publish']?.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
+});
+
+it('validates the committed release before requesting the app token or pushing any refs', () => {
+  const { jobs } = readWorkflow('main.yml');
+  const steps = jobs['prepare']?.steps ?? [];
+  expect(steps[0]?.with).toMatchObject({ 'persist-credentials': false });
+  expect(steps.filter(({ name }) => name && !name.includes('reports')).map(({ name }) => name)).toEqual([
+    'Bump release version',
+    'Commit release version',
+    'Check release commit',
+    'Create release app token',
+    'Push release commit',
+  ]);
+  expect(step('main.yml', 'prepare', 'Check release commit').run).toBe(step('main.yml', 'checks', 'Run checks').run);
+  expect(steps.find(({ id }) => id === 'release-token')).toMatchObject({
+    uses: 'actions/create-github-app-token@v3',
+    with: {
+      'client-id': '${{ vars.EZRA_RELEASE_APP_CLIENT_ID }}',
+      'private-key': '${{ secrets.EZRA_RELEASE_APP_PRIVATE_KEY }}',
+      'permission-contents': 'write',
+    },
+  });
+  expect(step('main.yml', 'prepare', 'Push release commit').env).toEqual({
+    GH_TOKEN: '${{ steps.release-token.outputs.token }}',
+  });
 });
 
 it('prepares the same version in the root manifest, CLI manifest and lockfile', () => {

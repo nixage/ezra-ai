@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   checks:
+    name: Verify changes
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.feature.outputs.tag }}
