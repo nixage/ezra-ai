@@ -1,20 +1,21 @@
----
-title: Ezra
-description: How to install, configure, and update Ezra for Codex.
----
-
 # Ezra
+
+[![npm version](https://img.shields.io/npm/v/%40ezra-ai%2Fcli?style=flat&color=CB3837)](https://www.npmjs.com/package/@ezra-ai/cli)
+[![Main CI](https://img.shields.io/github/actions/workflow/status/nixage/ezra-ai/main.yml?branch=main&event=push&style=flat&label=CI)](https://github.com/nixage/ezra-ai/actions/workflows/main.yml?query=branch%3Amain+event%3Apush)
+[![Code coverage on main](https://img.shields.io/codecov/c/github/nixage/ezra-ai/main?style=flat)](https://app.codecov.io/github/nixage/ezra-ai/branch/main)
+[![MIT license](https://img.shields.io/github/license/nixage/ezra-ai?style=flat&color=0969DA)](https://github.com/nixage/ezra-ai/blob/main/LICENSE)
 
 Ezra installs shared guides, skills, and agents for your Codex profile. After setup, start a new Codex session to use
 skills such as `$ezra-brainstorming`.
 
 ## Installation
 
-Use Node.js `22.18.0` or later in the 22.x series, or Node.js `23.5.0` or later. Install `@ezra-ai/cli` globally from the
-public npm registry, then preview and apply the setup changes.
+Use a supported [Node.js LTS release](https://nodejs.org/en/about/previous-releases) at version `22.12.0` or later.
+Install `@ezra-ai/cli` globally, verify the installed version, then preview and apply the setup changes.
 
 ```sh
 npm install -g @ezra-ai/cli
+ezra-ai --version
 ezra-ai setup --dry-run
 ezra-ai setup
 ```
