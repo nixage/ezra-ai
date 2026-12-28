@@ -21,6 +21,7 @@
     "build:packages:all": "rimraf dist && nx run cli:build --output-style=stream --skip-nx-cache",
     "ci:lint": "npm run lint",
     "ci:typecheck": "npm run typecheck",
+    "ci:format": "prettier --write \"**/*.{ts,mjs,json}\"",
     "ci:format:check": "npm run format:check",
     "ci:test:unit:all": "cross-env NODE_OPTIONS=\"--experimental-vm-modules\" CI=true jest .",
     "ci:release:publish": "nx run cli:publish"

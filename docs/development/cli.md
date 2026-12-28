@@ -5,7 +5,8 @@ description: How to maintain the Ezra command, resolve its resources, and apply 
 
 # CLI Development
 
-CLI source and tests live in `packages/cli/bin/`. Declare runtime dependencies in the CLI package manifest and honor its Node.js engines range.
+CLI source and unit tests live in `packages/cli/bin/`. Packaging and release workflow tests live in
+`packages/cli/testing/`. Declare runtime dependencies in the CLI package manifest and honor its Node.js engines range.
 
 ## Entry Point
 

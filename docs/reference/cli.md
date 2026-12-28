@@ -5,7 +5,13 @@ description: How to preview and apply Ezra setup and locate the installed Codex 
 
 # Ezra CLI Reference
 
-Install `@ezra-ai/cli` globally. Run `ezra-ai setup` from any directory.
+Ezra requires Node.js 22.12.0 or later. Install `@ezra-ai/cli` globally and run `ezra-ai setup` from any directory.
+
+```sh
+npm install --global @ezra-ai/cli
+```
+
+To run setup without a global installation, use `npx @ezra-ai/cli setup`.
 
 ## Help and Version
 
@@ -21,10 +27,10 @@ ezra-ai setup --agents codex
 | Option | Purpose |
 | --- | --- |
 | `--agents <provider>` | Select one provider. The supported and default value is `codex`. |
-| `--dry-run` | Preview planned writes, removals, and conflicts without changing the filesystem. |
+| `--dry-run` | Preview planned writes and removals without writing files. If setup encounters a conflict, it reports it and exits with status `1`. |
 | `--force` | Add existing resources to the manifest when their paths and contents exactly match the expected Ezra files. Combine with `--dry-run` to preview them as `adopt` actions. |
 
-Setup registers the first Codex profile used under an OS user account. It updates its managed files and block in the profile's `AGENTS.md`. The global skill directory is shared by profiles, so setup fails before writing when another profile owns Ezra.
+Setup registers the first Codex profile used under an OS user account before writing its resources. It updates its managed files and block in the profile's `AGENTS.md`. The global skill directory is shared by profiles, so setup fails before writing when another profile owns Ezra.
 
 | Path with the default profile | Purpose |
 | --- | --- |

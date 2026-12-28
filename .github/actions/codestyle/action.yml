@@ -1,0 +1,15 @@
+name: Check codestyle
+description: Check lint rules, TypeScript types, and formatting.
+
+runs:
+  using: composite
+  steps:
+    - name: Lint
+      shell: bash
+      run: npm run ci:lint
+    - name: Typecheck
+      shell: bash
+      run: npm run ci:typecheck
+    - name: Check formatting
+      shell: bash
+      run: npm run ci:format:check
