@@ -36,12 +36,6 @@
             "npm publish --tag \"${RELEASE_TAG:?}\" --ignore-scripts"
           ]
         },
-        "next": {
-          "commands": [
-            "npm version \"${RELEASE_VERSION:?}\" --no-git-tag-version --ignore-scripts",
-            "npm publish --tag next --ignore-scripts"
-          ]
-        },
         "stable": {
           "commands": ["npm publish --ignore-scripts"]
         }

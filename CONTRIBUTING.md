@@ -9,14 +9,17 @@ Developers can open a pull request on GitHub. The toolkit owner decides which ch
 
 ## Choose the Source
 
-Create a branch such as `feature/ez-42-resource-links` and use a Conventional Commit subject with scope `ez-42`. If you are proposing a rule, first identify which projects need it.
+Create a branch from `main`, such as `feature/ez-42-resource-links`, and use a Conventional Commit subject with
+scope `ez-42`. Open your pull request against `main`. If you are proposing a rule, first identify which projects
+need it.
 
 | Change                                                         | Where to edit                                                              |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Guidance that applies across technology stacks                 | [Foundation](packages/cli/resources/foundation/)                           |
 | Guidance specific to a language, framework, or tool            | `packages/cli/resources/<module>/<topic>/`                                 |
 | Templates for generated files                                  | [Foundation templates](packages/cli/resources/foundation/templates/)       |
-| CLI commands and tests                                         | [`packages/cli/bin/`](packages/cli/bin/)                                     |
+| CLI commands and unit tests                                    | [`packages/cli/bin/`](packages/cli/bin/)                                     |
+| Packaging and release workflow tests                          | [`packages/cli/testing/`](packages/cli/testing/)                             |
 | Instructions for developing the toolkit                         | [`AGENTS.md`](AGENTS.md)                                                   |
 | Toolkit development guides                                     | [`docs/`](docs/readme.md) in this repository                   |
 | A product's business rules, internal libraries, or conventions | [Project instructions](docs/reference/configuration.md#local-instructions) in the consumer repository |

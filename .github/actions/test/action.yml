@@ -7,6 +7,13 @@ runs:
     - name: Run unit tests
       shell: bash
       run: npm run ci:test:unit:all
+    - name: Require coverage report
+      shell: bash
+      run: |
+        if [[ ! -s test-artifacts/jest/cobertura-coverage.xml ]]; then
+          echo "::error::Missing or empty Cobertura coverage report."
+          exit 1
+        fi
     - name: Upload test reports
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v7

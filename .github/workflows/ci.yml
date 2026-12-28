@@ -2,29 +2,16 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [main]
   push:
-    branches: ['feature/ez-[0-9]+-[a-z0-9]*', develop, main]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  validate-feature-branch:
-    name: Validate feature branch
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/validate-feature-branch
-        with:
-          branch: ${{ github.ref_name }}
-
-  codestyle:
-    name: Codestyle
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,31 +19,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
       - uses: ./.github/actions/codestyle
-
-  test:
-    name: Test
-    needs: codestyle
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-ci
       - uses: ./.github/actions/test
-
-  coverage:
-    name: Coverage
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/coverage
 
   codecov:
     name: Codecov
-    needs: coverage
+    needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -68,7 +35,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: coverage-report
+          name: test-reports
           path: test-artifacts/jest/
       - name: Upload line coverage to Codecov
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
@@ -77,43 +44,3 @@ jobs:
           files: test-artifacts/jest/cobertura-coverage.xml
           disable_search: true
           fail_ci_if_error: true
-
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && github.actor != 'nixage-ezra-release[bot]'
-    needs: coverage
-    runs-on: ubuntu-latest
-    environment: npm-next
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          registry-url: https://registry.npmjs.org/
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - name: Publish candidate package
-        shell: bash
-        run: |
-          base="$(node -p 'require("./package.json").version')"
-          export RELEASE_VERSION="$base-next.${GITHUB_RUN_ID:?}"
-          npm run ci:release:publish -- --configuration=next --skip-nx-cache
-
-  verify-changes:
-    name: ${{ github.event_name == 'pull_request' && 'Verify changes' || github.ref == 'refs/heads/develop' && 'Verify develop' || 'Verify CI' }}
-    needs: [coverage, publish]
-    if: ${{ always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/verify-changes
-        with:
-          coverage-result: ${{ needs.coverage.result }}
-          publish-result: ${{ needs.publish.result }}
-          expected-publish-result: ${{ (github.event_name == 'pull_request' || github.actor == 'nixage-ezra-release[bot]') && 'skipped' || 'success' }}
