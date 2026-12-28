@@ -1,0 +1,51 @@
+{
+  "name": "cli",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cli",
+  "prefix": "ezra-ai",
+  "tags": ["domain:cli", "type:cli"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": ["default", "{workspaceRoot}/README.md", "{workspaceRoot}/LICENSE"],
+      "outputs": ["{workspaceRoot}/dist/ezra-ai-cli"],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "rimraf dist/ezra-ai-cli",
+          "cpy --cwd={projectRoot} --base=cwd \"bin/**/*.mjs\" \"resources/**/*\" \"!**/*.spec.{ts,mjs}\" package.json ../../dist/ezra-ai-cli",
+          "cpy README.md LICENSE dist/ezra-ai-cli",
+          "node -e \"if (!require('node:fs').statSync('dist/ezra-ai-cli/resources/foundation', { throwIfNoEntry: false })?.isDirectory()) throw new Error('The CLI package is missing its bundled Foundation resources.')\""
+        ]
+      }
+    },
+    "lint": {},
+    "test": {},
+    "publish": {
+      "dependsOn": ["build"],
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "dist/ezra-ai-cli",
+        "parallel": false
+      },
+      "configurations": {
+        "rc": {
+          "commands": [
+            "npm version \"${RELEASE_VERSION:?}\" --no-git-tag-version --ignore-scripts",
+            "npm publish --tag \"${RELEASE_TAG:?}\" --ignore-scripts"
+          ]
+        },
+        "next": {
+          "commands": [
+            "npm version \"${RELEASE_VERSION:?}\" --no-git-tag-version --ignore-scripts",
+            "npm publish --tag next --ignore-scripts"
+          ]
+        },
+        "stable": {
+          "commands": ["npm publish --ignore-scripts"]
+        }
+      }
+    }
+  }
+}

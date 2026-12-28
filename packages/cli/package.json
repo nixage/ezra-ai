@@ -1,0 +1,29 @@
+{
+  "name": "@ezra-ai/cli",
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=23.5.0"
+  },
+  "sideEffects": false,
+  "bin": {
+    "ezra-ai": "./bin/index.mjs"
+  },
+  "dependencies": {
+    "commander": "~15.1.0",
+    "entities": "~6.0.1",
+    "handlebars": "~4.7.10",
+    "marked": "~18.4.1",
+    "smol-toml": "~1.6.1",
+    "yaml": "~2.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nixage/ezra-ai"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

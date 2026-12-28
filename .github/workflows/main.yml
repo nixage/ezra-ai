@@ -1,0 +1,76 @@
+name: Main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Stable release increment
+        type: choice
+        required: true
+        options: [patch, minor, major]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Run checks
+        run: |
+          npm ci
+          npm run ci:lint
+          npm run ci:typecheck
+          npm run ci:format:check
+          npm run ci:test:unit:all
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: test-artifacts/jest/
+          if-no-files-found: ignore
+          overwrite: true
+
+  prepare:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: prepare-stable-release
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Bump release version
+        env:
+          INCREMENT: ${{ inputs.increment }}
+        run: npm version "$INCREMENT" --workspaces --include-workspace-root --no-git-tag-version --ignore-scripts --package-lock-only --no-audit --no-fund
+      - name: Push release commit
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -u -- package.json package-lock.json ':(glob)packages/*/package.json'
+          git commit -m "chore(release): v$version"
+          release_sha="$(git rev-parse HEAD)"
+          git switch --detach origin/develop
+          git merge --no-ff -m "chore(release): v$version" "$release_sha"
+          git push --atomic origin "$release_sha:refs/heads/main" HEAD:refs/heads/develop \
+            "$release_sha:refs/tags/prepared-release-$version"

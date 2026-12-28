@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "extends": "./nx.preset.json",
+  "workspaceLayout": {
+    "libsDir": "packages"
+  },
+  "analytics": false
+}

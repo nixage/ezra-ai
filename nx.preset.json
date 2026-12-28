@@ -1,0 +1,47 @@
+{
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.json",
+      "{workspaceRoot}/tsconfig.spec.json",
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/jest.config.mjs",
+      "{workspaceRoot}/nx.preset.json",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/package-lock.json"
+    ]
+  },
+  "targetDefaults": {
+    "build": {
+      "cache": true
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": ["default", "^default", "{workspaceRoot}/.oxlintrc.json"],
+      "options": {
+        "command": "oxlint \"{projectRoot}\""
+      },
+      "cache": true
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/packages/**/*",
+        "{workspaceRoot}/.github/workflows/*.{yml,yaml}",
+        {
+          "env": "CI"
+        }
+      ],
+      "outputs": ["{workspaceRoot}/test-artifacts/{projectName}"],
+      "options": {
+        "command": "jest --testMatch \"**/{projectRoot}/**/*.spec.ts\" --passWithNoTests=false --coverageDirectory \"test-artifacts/{projectName}\"",
+        "env": {
+          "NODE_OPTIONS": "--experimental-vm-modules",
+          "JEST_JUNIT_OUTPUT_DIR": "test-artifacts/{projectName}/jest"
+        }
+      },
+      "cache": true
+    }
+  }
+}

@@ -1,0 +1,73 @@
+name: Feature
+
+on:
+  pull_request:
+  push:
+    branches: ['feature/ez-[0-9]+-[a-z0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.feature.outputs.tag }}
+    steps:
+      - name: Validate feature branch
+        id: feature
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          export LC_ALL=C
+          if [[ ! "$GITHUB_REF_NAME" =~ ^feature/(ez-[0-9]+)-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "Expected feature/ez-<number>-<slug>." >&2
+            exit 1
+          fi
+          printf 'tag=feature-%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run ci:lint
+      - run: npm run ci:typecheck
+      - run: npm run ci:format:check
+      - run: npm run ci:test:unit:all
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: test-artifacts/jest/
+          if-no-files-found: ignore
+          overwrite: true
+
+  publish:
+    if: github.event_name == 'push'
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: npm-feature
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Publish candidate package
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.checks.outputs.tag }}
+        run: |
+          base="$(node -p 'require("./package.json").version')"
+          export RELEASE_VERSION="$base-rc.${GITHUB_RUN_NUMBER:?}"
+          npm run ci:release:publish -- --configuration=rc --skip-nx-cache

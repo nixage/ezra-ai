@@ -1,0 +1,57 @@
+# See http://help.github.com/ignore-files/ for more about ignoring files.
+
+# compiled output
+dist
+tmp
+/out-tsc
+
+# dependencies
+node_modules
+.nx/*
+.nx
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# misc
+/.sass-cache
+/connect.lock
+/coverage
+/test-artifacts
+/test-results
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings
+/.angular
+.env
+.claude/worktrees
+
+# System Files
+.DS_Store
+Thumbs.db
+
+# Local implementation plans
+/.ai/plans/
+
+# omx
+# Keep OMX runtime/session data out of git, but allow shareable planning/spec artifacts.
+!.omx/
+.omx/*
+!.omx/plans/
+!.omx/plans/**
+!.omx/specs/
+!.omx/specs/**

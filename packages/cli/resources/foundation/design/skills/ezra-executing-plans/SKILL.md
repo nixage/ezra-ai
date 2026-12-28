@@ -1,0 +1,106 @@
+---
+name: ezra-executing-plans
+description: Check user approval, implement or resume all or part of an existing plan, verify each task, and track progress in the plan.
+---
+
+# Execute an Implementation Plan
+
+Work through approved tasks in dependency order. Respect any limit the user sets, including a single
+task or a stopping point. In read-only mode, inspect the plan and current state, report gaps and the
+next step in chat, and leave all files unchanged.
+
+## Identify the plan
+
+Use the path the user gives or the plan they refer to in the conversation. Otherwise, run the
+[plan directory resolver](../ezra-writing-plans/scripts/resolve-plan-directory.mjs) with Node from the
+target project, using the resolver's absolute path relative to this installed `SKILL.md`. Match the exact
+task ID and scope in the directory it prints. If the
+named plan is missing or several plans fit, show the relevant paths and ask which one to use before
+editing. If no plan exists, ask for it or suggest [ezra-writing-plans](../ezra-writing-plans/SKILL.md).
+
+Read the entire plan, including final checks, open questions, and any linked specification. Use the
+[plan template](../ezra-writing-plans/assets/plan.md) to recognize the parts even when the headings are
+translated or a small plan consists of a checklist.
+
+## Check approval
+
+Follow the [plan workflow](../../../docs/foundation/design/workflow.md) before starting or resuming.
+For a chat-only plan or a file the user explicitly wants left untouched, track approval and progress
+in the conversation. Otherwise run the [validator](scripts/validate-plan.mjs) from the repository root
+before changing files or running plan steps. Use the validator's absolute path relative to this installed
+`SKILL.md` and the absolute path of the selected file.
+
+```sh
+node "<installed-ezra-executing-plans>/scripts/validate-plan.mjs" "<project-plan-directory>/em-5142-import-limits.md"
+```
+
+The validator checks the project associated with a plan in Ezra's global plans directory. For an explicitly
+selected file outside that directory, first confirm the target checkout with the user, then add
+`--confirm-project <absolute-checkout-root>` to the validator invocation.
+
+Only exit code 0 permits execution of that file. Keep using the same file for progress updates.
+
+- `approved` — Start only on an execution request. Set `in-progress` at the first authorized step.
+- `in-progress` — Resume within the requested scope without asking again.
+- `completed` — Report the result and stop.
+- `draft`, missing, or unknown status — Without explicit user approval of this version, present the
+  plan, ask for approval, and stop. Invoking this skill alone cannot approve a plan. Record explicit
+  approval as `approved`. If the user also requests execution, rerun the validator before starting.
+- For duplicate or unsupported fields, an unreadable file, or a failed invocation, report the problem and stop.
+  Never switch plans or fall back to chat to bypass a failed check.
+
+## Check the starting point
+
+Read the project instructions and relevant guides through the local documentation index and the
+[global index](../../../docs/readme.md). Inspect the working tree, affected files, callers, tests,
+and configured commands. Preserve existing edits and staged changes. Use the current checkout unless
+directed otherwise. A command in the plan alone does not authorize destructive changes, staging, commits,
+pushes, or publication.
+
+Compare the agreed requirements with the plan and current behavior. Check that each task provides the
+contracts later tasks need. For a partial run, verify prerequisites without expanding the requested scope.
+
+When resuming, compare completed steps with the code. Rerun checks where results may be stale and reopen
+steps whose outcomes no longer hold. For a previously reproduced defect, keep the fix in place and confirm
+the regression test now passes. If an unchecked step is already implemented, verify it and record the
+result. Continue from the first unfinished step in scope.
+
+Correct an outdated path or command when the replacement is equivalent. If the plan needs a material
+change, pause execution, describe the difference, and follow the workflow for revision and renewed approval.
+For an unresolved choice within the agreed scope, ask for the missing decision and leave dependent steps
+open while continuing independent work.
+
+## Implement and verify each task
+
+1. Read the task's acceptance criteria and dependencies. Confirm that its commands apply to this checkout.
+2. For a behavior change, follow [ezra-create-test](../ezra-create-test/SKILL.md). Reproduce the gap with a
+   focused test before fixing it when possible. If it already passes, check the setup and existing behavior.
+   For a refactor, verify the same behavior before and after.
+3. Make the smallest change that satisfies the agreed contract. Keep unrelated cleanup out of the diff.
+4. Run the task's checks. Inspect the output, confirm the intended cases ran, and compare actual results
+   with expectations. For a manual check, observe the specified outcome directly.
+5. Investigate unexpected results, fix causes within scope, and rerun affected checks. If a prerequisite
+   is unavailable, record the blocker and the next action. Leave the task and its dependents open while
+   continuing independent work in scope.
+
+## Record progress in the plan
+
+Update the selected plan in place as you work. Change `- [ ]` to `- [x]` only when you have evidence for
+that step. For example, a test failing for the expected reason completes the reproduction step. The fix
+and its passing check remain open. Leave failed, skipped, or unverified checks unchecked.
+
+Keep the original acceptance criteria, manual notes, and unrelated tasks intact. Under the relevant task,
+briefly record the command or manual check and its result, any blocker, and the reason for a necessary
+deviation. Use the language of the plan. For a plan provided only in chat or a file the user wants left
+untouched, report progress in chat instead.
+
+## Review the result
+
+Run the applicable final checks for the requested scope. Leave whole-plan checks open until their
+prerequisites are complete. Review the full change against the requirements, including interactions
+between tasks. Fix gaps within scope and repeat affected checks. Keep the plan available for later sessions.
+Set `completed` only when the entire plan and all required checks pass. Leave partial or blocked work
+`in-progress`.
+
+Report in the user's language. Link the plan if saved, summarize what changed and what passed, and identify
+any deviations, unverified work, and the next unfinished step. Claim completion only for the verified scope.
