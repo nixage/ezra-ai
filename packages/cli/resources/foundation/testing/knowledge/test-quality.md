@@ -1,12 +1,21 @@
 ---
 title: Test Quality and Reliability
-description: What coverage, mutation results, intermittent failures, and production incidents reveal about a test suite.
+description: How to review test changes and interpret coverage, mutation results, intermittent failures, and production incidents.
 ---
 
 # Test Quality and Reliability
 
 A suite can exercise every line of a validator while accepting the wrong boundary. To judge the tests, identify
 a defect they should detect and the evidence that they detect it.
+
+## Review test changes
+
+Before completing work that adds or modifies tests, review every added or modified test in the final diff. Use the
+applicable project and Ezra testing guides directly as the checklist. Fix deviations within scope and repeat the
+review for any tests revised afterward.
+
+Report which tests were reviewed and any unresolved deviations separately from the test-run results. Running the
+tests verifies behavior. Reviewing the changes verifies how the tests follow the guides.
 
 ## Coverage and mutation testing
 

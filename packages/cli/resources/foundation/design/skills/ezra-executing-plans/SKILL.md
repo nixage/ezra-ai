@@ -99,6 +99,8 @@ untouched, report progress in chat instead.
 Run the applicable final checks for the requested scope. Leave whole-plan checks open until their
 prerequisites are complete. Review the full change against the requirements, including interactions
 between tasks. Fix gaps within scope and repeat affected checks. Keep the plan available for later sessions.
+
+If the plan adds or modifies tests, [review them against the applicable guides](../../../docs/foundation/testing/test-quality.md#review-test-changes).
 Set `completed` only when the entire plan and all required checks pass. Leave partial or blocked work
 `in-progress`.
 

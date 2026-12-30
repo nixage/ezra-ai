@@ -42,5 +42,7 @@ If improving tests is in scope, add a case that expresses the requirement. Run i
 repeat the focused mutation run to confirm the targeted change is detected. Preserve production behavior, thresholds,
 and exclusions. Avoid assertions on private details solely to change the score.
 
+If tests changed, [review them against the applicable guides](../../../docs/foundation/testing/test-quality.md#review-test-changes).
+
 Report the baseline, scope, commands or report source, and results by category. Give each remaining survivor's
 location, evidence, and next action. Identify any changes that could not be rechecked.
