@@ -59,6 +59,9 @@ fix against existing contracts. Separate regressions, unmet requirements and pre
 the implementation follows a flawed plan, identify the conflicting requirement or affected behavior.
 Discard disproved claims and combine reports of the same root cause. Resolve disagreements with evidence.
 
+For each added or modified test, check that the test body
+[shows the mocked values its assertions verify](../../../docs/foundation/testing/fixtures.md#keep-asserted-values-visible).
+
 Identify required project checks. Use focused checks that are safe for the revision. Run checks that can write
 files only in an isolated copy of that exact state. Otherwise report the static evidence and what
 remains unverified. Distinguish checks you ran from supplied CI results. A missing test is a coverage

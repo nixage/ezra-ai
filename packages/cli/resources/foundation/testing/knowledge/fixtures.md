@@ -1,12 +1,44 @@
 ---
 title: Test Fixtures and Isolation
-description: How to build small, independent test data sets and isolate mutable state, time, and shared resources.
+description: How to keep asserted values visible in each test and isolate mutable state, time, and shared resources.
 ---
 
 # Test Fixtures and Isolation
 
 A fixture supplies the starting state for a test. A reader should be able to see what makes this scenario different
 without tracing a chain of setup helpers. Keep the values that determine the outcome next to the action.
+
+## Keep asserted values visible
+
+In the test body, explicitly set every mocked value that an assertion checks. This includes inputs used to
+derive an asserted result. A reviewer reading just the test should see the concrete inputs and expected
+outcome without opening a shared constant, factory, helper, or setup hook such as `beforeEach`.
+
+Here the reader has to find `USER_MOCK` to know which fields and values the test checks.
+
+```js
+it('stores the loaded user', async () => {
+  api.getUser.mockResolvedValue(USER_MOCK);
+  await store.load();
+  expect(store.data).toEqual(USER_MOCK);
+});
+```
+
+Define the response inside the test. An [independent expectation](assertions.md#independent-expectations)
+also catches a store that changes the response object in place.
+
+```js
+it('stores the loaded user', async () => {
+  const data = { id: 1, name: 'Sam' };
+  api.getUser.mockResolvedValue(data);
+  await store.load();
+  expect(store.data).toEqual({ id: 1, name: 'Sam' });
+});
+```
+
+For a full object comparison, show every field. If the test checks only a display name built from first
+and last names, specify both names in the test. A factory can supply unrelated fields. If the test only
+checks that loading ends after a successful response, the entire user record can come from a fixture.
 
 ## Local examples and reusable factories
 

@@ -11,8 +11,9 @@ a defect they should detect and the evidence that they detect it.
 ## Review test changes
 
 Before completing work that adds or modifies tests, review every added or modified test in the final diff. Use the
-applicable project and Ezra testing guides directly as the checklist. Fix deviations within scope and repeat the
-review for any tests revised afterward.
+applicable project and Ezra testing guides directly as the checklist. For each assertion, check that the test body
+[shows the mocked values it verifies](fixtures.md#keep-asserted-values-visible), including inputs to derived
+results. Fix deviations within scope and repeat the review for any tests revised afterward.
 
 Report which tests were reviewed and any unresolved deviations separately from the test-run results. Running the
 tests verifies behavior. Reviewing the changes verifies how the tests follow the guides.
