@@ -21,4 +21,8 @@ The CLI resolves the selected Codex home, maps resources to the destinations in 
 
 The manifest records the paths and hashes of managed files. Setup checks those hashes before replacing or removing existing files and accepts a tracked file that already has the expected bytes. The ownership record locks the shared skill directory to one Codex home. Ezra owns only its marked block in the profile's `AGENTS.md`. Users maintain the rest of that file, project instructions, and personal Codex configuration.
 
-Plans belong to the user. The skills write and validate them in the [selected profile's plan directory](../reference/configuration.md#plan-storage). Setup updates the installed resources and preserves plan files.
+Discussions and plans belong to the user. Their independent resolvers use the same checkout key under
+[separate directories](../reference/configuration.md#plan-storage) in the selected profile. Brainstorming
+owns discussion validation. New plans record the confirmed discussion's task slug. Existing plans can be
+reviewed and executed without a discussion, subject to the plan's own approval rules. Setup preserves both
+kinds of user data.

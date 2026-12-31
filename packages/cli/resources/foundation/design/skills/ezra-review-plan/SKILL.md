@@ -16,11 +16,28 @@ Use the exact plan file or chat draft supplied by the user or by
 [ezra-writing-plans](../ezra-writing-plans/SKILL.md#review-the-first-draft). Otherwise, run the
 [plan directory resolver](../ezra-writing-plans/scripts/resolve-plan-directory.mjs) with Node from the target
 project, using its absolute path relative to this installed `SKILL.md`. Match the task ID and scope in the
-directory it prints. If the plan is missing or ambiguous, show any matching paths and ask for the intended
-version. Accept short checklists and translated or older plans. Use the
+directory it prints. Exclude nested `brainstorms/` records from searches and reads, even if named directly.
+
+If the plan is missing or the specified file is unavailable, explain why and ask for the plan or suggest
+`ezra-writing-plans`. If ambiguous, show the candidates and ask which version to review. In either case
+stop before starting reviewers or giving a verdict. Never substitute a discussion, similar file or new draft.
+Accept chat drafts, short checklists and translated or older plans. Use the
 [plan template](../ezra-writing-plans/assets/plan.md) to locate information regardless of section names.
 
-Read the complete plan and supplied specification. Separate confirmed requirements from assumptions.
+Read the entire plan and all specifications supplied separately or linked from the plan. Ignore discussion
+links, including direct links to old records. For optional context, use the exact `brainstorm` slug in
+the plan or chat. If absent, use only an unambiguous slug from the request or agreed context.
+Never derive it from a filename. When the slug is known, run the
+[discussion validator](../ezra-brainstorming/scripts/validate-brainstorm.mjs) from the target checkout.
+
+```sh
+node "<installed-ezra-brainstorming>/scripts/validate-brainstorm.mjs" "<task-slug>" --context
+```
+
+Read the printed file only on exit 0. Continue silently if missing (2) and ignore invalid context (1).
+Leave open choices unresolved and flag conflicts without overriding the plan. Discussion cannot grant approval.
+
+Separate confirmed requirements from assumptions. Pass the same context and link exclusions to both reviewers.
 Check project instructions and relevant guides through the local documentation index and the
 [global index](../../../docs/readme.md). State which evidence is unavailable.
 

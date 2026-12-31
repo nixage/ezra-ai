@@ -245,7 +245,15 @@ describe('build:packages:all', () => {
     expect(dirname(planDirectory)).toBe(join(profile, 'ezra', 'plans'));
 
     const task = 'em-5142-import';
-    const brainstorm = join(planDirectory, 'brainstorms', `${task}.md`);
+    const brainstormScripts = join(userHome, '.agents/skills/ezra-brainstorming/scripts');
+    const directory = execFileSync(
+      process.execPath,
+      [join(brainstormScripts, 'resolve-brainstorm-directory.mjs')],
+      profileOptions,
+    ).trim();
+    expect(directory).toBe(join(profile, 'ezra', 'brainstorms', basename(planDirectory)));
+    expect(existsSync(join(planScripts, 'validate-brainstorm.mjs'))).toBe(false);
+    const brainstorm = join(directory, `${task}.md`);
     mkdirSync(dirname(brainstorm), { recursive: true });
     writeFileSync(
       brainstorm,
@@ -267,7 +275,9 @@ describe('build:packages:all', () => {
       ].join('\n'),
     );
 
-    expect(runPlanScript('validate-brainstorm.mjs', task)).toBe(brainstorm);
+    expect(
+      execFileSync(process.execPath, [join(brainstormScripts, 'validate-brainstorm.mjs'), task], profileOptions).trim(),
+    ).toBe(brainstorm);
     expect(readdirSync(cwd)).toEqual([]);
   }, 30000);
 

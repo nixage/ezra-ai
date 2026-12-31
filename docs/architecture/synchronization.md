@@ -17,7 +17,11 @@ When updating from the former `ezra/docs/global/` layout, setup creates guides a
 
 ## File System Boundaries
 
-Setup targets global skills under the OS user's home and the configured Codex home. On the first install, setup writes the ownership record before any resources, so an interruption can reserve the profile before the manifest exists. Retry in the same profile. Setup updates only the Ezra block in the profile's `AGENTS.md`. Plans under `ezra/plans/` remain user-managed.
+Setup targets global skills under the OS user's home and the configured Codex home. On the first install, setup writes the ownership record before any resources, so an interruption can reserve the profile before the manifest exists. Retry in the same profile. Setup updates only the Ezra block in the profile's `AGENTS.md`.
+
+Discussions under `ezra/brainstorms/` and plans under `ezra/plans/` are user-managed. When a validator
+moves between skills, setup replaces its unchanged managed copy through the manifest. It leaves old
+discussions under `ezra/plans/<project-key>/brainstorms/` untouched. Skills ignore those files.
 
 ## Resolving Conflicts
 
