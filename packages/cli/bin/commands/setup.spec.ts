@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { createRepository, snapshot } from '../../testing/repository.mjs';
@@ -124,6 +124,65 @@ it('updates resources while preserving personal instruction bytes and user plans
   expect(content.endsWith(tail)).toBe(true);
   expect(readFileSync(plan, 'utf8')).toBe('---\nstatus: approved\n---\n');
   expect(readFileSync(join(codexHome, guide), 'utf8')).toContain('Updated guide.');
+});
+
+it('relocates the managed validator without migrating or overwriting user records', () => {
+  const { codexHome, resourcesRoot, run, userHome } = repository;
+  const design = 'foundation/design/skills';
+  const source = join(resourcesRoot, design);
+  const installed = join(userHome, '.agents/skills');
+  const previous = 'ezra-writing-plans/scripts/validate-brainstorm.mjs';
+  const scripts = 'ezra-brainstorming/scripts';
+  const oldValidator = join(installed, previous);
+
+  // Install a previous layout through setup so its manifest owns the old validator.
+  rmSync(join(source, scripts), { recursive: true });
+  write(join(source, previous), '// Previous validator\n');
+  for (const name of ['ezra-brainstorming', 'ezra-writing-plans', 'ezra-review-plan', 'ezra-executing-plans']) {
+    const file = join(source, name, 'SKILL.md');
+    const content = readFileSync(file, 'utf8')
+      .replaceAll(/\((?:\.\.\/ezra-brainstorming\/)?scripts\/validate-brainstorm\.mjs\)/g, `(../${previous})`)
+      .replace(
+        '(scripts/resolve-brainstorm-directory.mjs)',
+        '(../ezra-writing-plans/scripts/resolve-plan-directory.mjs)',
+      );
+    write(file, content);
+  }
+  expect(run('setup').status).toBe(0);
+  expect(readFileSync(oldValidator, 'utf8')).toBe('// Previous validator\n');
+  expect(existsSync(join(installed, scripts))).toBe(false);
+
+  rmSync(join(source, previous));
+  cpSync(join(resources, design), source, { recursive: true });
+  const plans = join(codexHome, 'ezra/plans/catalog-012345');
+  const current = join(codexHome, 'ezra/brainstorms/catalog-012345');
+  const plan = join(plans, 'plan.md');
+  const old = join(plans, 'brainstorms/import.md');
+  const legacyOnly = join(plans, 'brainstorms/export.md');
+  const record = join(current, 'import.md');
+  write(plan, '---\nstatus: approved\n---\n');
+  write(old, 'Old import\r\n');
+  write(legacyOnly, 'Only export\n');
+  write(record, 'New import\n');
+
+  const preview = run('setup', '--dry-run');
+  expect(preview.status).toBe(0);
+  expect(preview.writes).toEqual([]);
+  expect(preview.stdout).toContain(`delete ${oldValidator}`);
+  const updated = run('setup');
+  expect({ status: updated.status, stderr: updated.stderr }).toEqual({ status: 0, stderr: '' });
+  expect(existsSync(oldValidator)).toBe(false);
+  for (const script of ['resolve-brainstorm-directory.mjs', 'validate-brainstorm.mjs']) {
+    expect(readFileSync(join(installed, scripts, script))).toEqual(readFileSync(join(source, scripts, script)));
+  }
+  const repeat = run('setup');
+  expect(repeat.stdout).toContain('No changes.');
+  expect(repeat.writes).toEqual([]);
+  expect(readFileSync(plan, 'utf8')).toBe('---\nstatus: approved\n---\n');
+  expect(readFileSync(old, 'utf8')).toBe('Old import\r\n');
+  expect(readFileSync(legacyOnly, 'utf8')).toBe('Only export\n');
+  expect(readFileSync(record, 'utf8')).toBe('New import\n');
+  expect(existsSync(join(current, 'export.md'))).toBe(false);
 });
 
 it('rejects a second profile without writes and leaves the original profile usable', () => {

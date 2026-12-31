@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { basename, delimiter, dirname, join } from 'node:path';
 
 const design = join(import.meta.dirname, '../resources/foundation/design');
 const validator = join(design, 'skills/ezra-executing-plans/scripts/validate-plan.mjs');
@@ -132,6 +132,42 @@ describe('standalone plan validator', () => {
     );
 
     expect(result).toEqual({ status: 0, stdout: 'in-progress', stderr: '' });
+  });
+
+  it.each(['approved', 'in-progress'])('allows %s with a discussion slug and no saved record', (status) => {
+    const result = validate({ [plan]: `---\nstatus: ${status}\nbrainstorm: ez-42-import\n---\n` }, plan);
+
+    expect(result).toEqual({ status: 0, stdout: status, stderr: '' });
+  });
+
+  it('keeps a draft blocked even when its discussion is ready for planning', () => {
+    const key = basename(plans());
+    const slug = 'ez-42-import';
+    const discussion = join(codexHome, 'ezra', 'brainstorms', key, `${slug}.md`);
+    write(
+      discussion,
+      [
+        '---',
+        `project: ${key}`,
+        `task: ${slug}`,
+        'clarity: 100',
+        'goal_confirmed: true',
+        'behavior_confirmed: true',
+        'scope_confirmed: true',
+        'constraints_confirmed: true',
+        'success_criteria_confirmed: true',
+        'open_material_decisions: 0',
+        'design_confirmed: true',
+        '---',
+        '',
+      ].join('\n'),
+    );
+    const check = join(design, 'skills/ezra-brainstorming/scripts/validate-brainstorm.mjs');
+    expect(run(project, check, slug)).toEqual({ status: 0, stdout: discussion, stderr: '' });
+
+    const result = validate({ [plan]: `---\nstatus: draft\nbrainstorm: ${slug}\n---\n` }, plan);
+
+    expectBlocked(result, /draft/i);
   });
 
   it('blocks a draft even when its body and a similarly named file say approved', () => {

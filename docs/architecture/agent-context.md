@@ -15,7 +15,16 @@ Agents use their installed TOML definitions. A skill can refer to another instal
 
 ## Planning
 
-A planning skill uses the repository under review to select a [plan directory](../reference/configuration.md#plan-storage). The associated validator checks the file status. The execution skill also checks the project before it acts.
+The brainstorming and planning skills independently resolve the same checkout key under
+[separate storage roots](../reference/configuration.md#plan-storage). Brainstorming can resume a valid
+unfinished record. Drafting a new plan requires a confirmed design with sufficient clarity and no open
+material choices. If a material choice emerges while drafting, return to brainstorming for a new
+confirmation and repeat strict validation before continuing.
+
+Review, execution and resume stop without an exact plan in a file or chat. Once selected, the plan's
+`brainstorm` slug can supply optional context. Older plans work without it. The skills read separately
+supplied and linked specifications and ignore discussion links. Execution validates the target project
+and status of every saved plan, even when the user asks to keep the file unchanged.
 
 ## Conflicting Rules
 

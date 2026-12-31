@@ -1,5 +1,6 @@
 ---
 status: draft
+brainstorm: replace-with-task-slug
 ---
 
 # [Short title prefixed with the task ID if known]
@@ -14,7 +15,8 @@ status: draft
 
 ## Approach
 
-[Chosen approach, affected parts of the system, and a link to the design if available.]
+[Chosen approach and affected parts of the system. Identify the discussion by its brainstorm slug above.
+Link other specifications directly.]
 
 ## Constraints
 

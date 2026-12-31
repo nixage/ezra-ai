@@ -1,6 +1,6 @@
 ---
 name: ezra-executing-plans
-description: Check user approval, implement or resume all or part of an existing plan, verify each task, and track progress in the plan.
+description: Check user approval, implement or resume all or part of an existing plan, verify each task, and track progress.
 ---
 
 # Execute an Implementation Plan
@@ -11,24 +11,37 @@ next step in chat, and leave all files unchanged.
 
 ## Identify the plan
 
-Use the path the user gives or the plan they refer to in the conversation. Otherwise, run the
+Before starting or resuming, use the exact file or chat plan the user identifies. Otherwise, run the
 [plan directory resolver](../ezra-writing-plans/scripts/resolve-plan-directory.mjs) with Node from the
 target project, using the resolver's absolute path relative to this installed `SKILL.md`. Match the exact
-task ID and scope in the directory it prints. If the
-named plan is missing or several plans fit, show the relevant paths and ask which one to use before
-editing. If no plan exists, ask for it or suggest [ezra-writing-plans](../ezra-writing-plans/SKILL.md).
+task ID and scope. Exclude nested `brainstorms/` records from searches and reads, even if named directly.
 
-Read the entire plan, including final checks, open questions, and any linked specification. Use the
-[plan template](../ezra-writing-plans/assets/plan.md) to recognize the parts even when the headings are
-translated or a small plan consists of a checklist.
+If the plan is missing or the specified file is unavailable, explain why and ask for it or suggest
+[ezra-writing-plans](../ezra-writing-plans/SKILL.md). If ambiguous, show the candidates and ask which
+version to use. In either case stop before validation, delegation, status changes or execution. Never
+substitute a discussion, similar file or new draft. Use the [plan template](../ezra-writing-plans/assets/plan.md)
+to recognize translated plans and short checklists.
+
+Read the entire plan and all specifications supplied separately or linked from the plan. Ignore discussion
+links, including direct links to old records. For optional context, use the exact `brainstorm` slug in
+the plan or chat. If absent, use only an unambiguous slug from the request or agreed context.
+Never derive it from a filename. When the slug is known, run the
+[discussion validator](../ezra-brainstorming/scripts/validate-brainstorm.mjs) from the target checkout.
+
+```sh
+node "<installed-ezra-brainstorming>/scripts/validate-brainstorm.mjs" "<task-slug>" --context
+```
+
+Read the printed file only on exit 0. Continue silently if missing (2) and ignore invalid context (1).
+Leave open choices unresolved and flag conflicts without overriding the plan. Discussion cannot grant approval.
 
 ## Check approval
 
 Follow the [plan workflow](../../../docs/foundation/design/workflow.md) before starting or resuming.
-For a chat-only plan or a file the user explicitly wants left untouched, track approval and progress
-in the conversation. Otherwise run the [validator](scripts/validate-plan.mjs) from the repository root
-before changing files or running plan steps. Use the validator's absolute path relative to this installed
-`SKILL.md` and the absolute path of the selected file.
+For a plan that exists only in chat, verify approval in the conversation. For every saved plan, including a file
+the user wants left untouched, run the [validator](scripts/validate-plan.mjs) from the target repository
+before starting or resuming work. Use its absolute path relative to this installed `SKILL.md` and the
+absolute path of the selected file.
 
 ```sh
 node "<installed-ezra-executing-plans>/scripts/validate-plan.mjs" "<project-plan-directory>/em-5142-import-limits.md"
@@ -38,14 +51,18 @@ The validator checks the project associated with a plan in Ezra's global plans d
 selected file outside that directory, first confirm the target checkout with the user, then add
 `--confirm-project <absolute-checkout-root>` to the validator invocation.
 
-Only exit code 0 permits execution of that file. Keep using the same file for progress updates.
+Only exit code 0 permits execution of a saved plan. A request to leave the plan untouched changes
+where you record progress, never how you validate the project or approval. In that case keep the file
+unchanged and track progress, including completion, in chat. Check that history before repeating work.
 
 - `approved` — Start only on an execution request. Set `in-progress` at the first authorized step.
 - `in-progress` — Resume within the requested scope without asking again.
 - `completed` — Report the result and stop.
 - `draft`, missing, or unknown status — Without explicit user approval of this version, present the
   plan, ask for approval, and stop. Invoking this skill alone cannot approve a plan. Record explicit
-  approval as `approved`. If the user also requests execution, rerun the validator before starting.
+  approval as `approved` in chat for a chat-only plan or in the selected file if edits are allowed.
+  If the file must stay unchanged, explain that its status blocks execution and stop. After updating
+  a file, rerun the validator before executing it.
 - For duplicate or unsupported fields, an unreadable file, or a failed invocation, report the problem and stop.
   Never switch plans or fall back to chat to bypass a failed check.
 
@@ -85,14 +102,15 @@ open while continuing independent work.
 
 ## Record progress in the plan
 
-Update the selected plan in place as you work. Change `- [ ]` to `- [x]` only when you have evidence for
-that step. For example, a test failing for the expected reason completes the reproduction step. The fix
-and its passing check remain open. Leave failed, skipped, or unverified checks unchecked.
+For a chat-only plan or a file the user wants left untouched, record progress and status changes only
+in chat. Otherwise update the selected file in place and preserve other metadata. Change `- [ ]` to
+`- [x]` only when you have evidence for that step. For example, a test failing for the expected reason
+completes the reproduction step. The fix and its passing check remain open. Leave failed, skipped,
+or unverified checks unchecked.
 
 Keep the original acceptance criteria, manual notes, and unrelated tasks intact. Under the relevant task,
 briefly record the command or manual check and its result, any blocker, and the reason for a necessary
-deviation. Use the language of the plan. For a plan provided only in chat or a file the user wants left
-untouched, report progress in chat instead.
+deviation. Use the language of the plan.
 
 ## Review the result
 

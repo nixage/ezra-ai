@@ -10,15 +10,30 @@ in the Ezra profile for the current checkout. In a read-only or chat-only reques
 
 ## Open the task record
 
-Run the [plan directory resolver](../ezra-writing-plans/scripts/resolve-plan-directory.mjs) from the project
-using its absolute path relative to this installed `SKILL.md`. Find or save the task record at
-`<project-plan-directory>/brainstorms/<task-slug>.md`. Use a lowercase slug with letters, digits and single
-hyphens, such as `em-5142-import`. Include the task ID when known. Reuse the same slug and record when resuming.
-If several records match, ask the user to identify the task.
+Choose the exact task slug, using lowercase letters, digits and single hyphens. Include the task ID when
+known, as in `em-5142-import`. Reuse it on resume. Ask the user to disambiguate multiple matches.
 
-Use the [brainstorm template](assets/brainstorm.md). Set `project` to the basename of the resolved project plan
-directory and `task` to the slug. Record the initial assessment before asking for the first missing decision.
-Start from the evidence already in the requirements or specification, project and conversation.
+Run the [brainstorm directory resolver](scripts/resolve-brainstorm-directory.mjs) from the target checkout.
+The record belongs at `<returned-directory>/<task-slug>.md` under the active profile's `ezra/brainstorms/`.
+Use the absolute paths of the scripts beside this installed `SKILL.md`. Run the
+[record validator](scripts/validate-brainstorm.mjs) before opening the record and again before **every** save.
+
+```sh
+node "<installed-ezra-brainstorming>/scripts/resolve-brainstorm-directory.mjs"
+node "<installed-ezra-brainstorming>/scripts/validate-brainstorm.mjs" "<task-slug>" --context
+```
+
+- **0** — Resume only the file printed on stdout. Update only that same verified record. If the target
+  changes or a file appears during creation, stop and report the change.
+- **2** — The record is absent. Only for a new discussion with writes allowed, create missing directories,
+  repeat the check and, if it still returns 2, create the file exclusively (e.g. Node's `wx` flag).
+  If an existing record disappears during an update, stop and report it.
+- **1** or any unexpected failure — Report the reason and stop before reading or writing the record.
+
+Never open or update old discussions nested under plans. In chat-only or read-only mode create no files or
+directories. Use the [brainstorm template](assets/brainstorm.md) with `project` set to the basename of the
+resolved directory and `task` to the slug. Record the initial assessment before asking for the first missing
+decision. Start from the requirements, specification, project and conversation.
 
 ## Understand the problem
 

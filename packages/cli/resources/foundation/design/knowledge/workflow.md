@@ -10,16 +10,36 @@ contracts, and checks, so the user reviews it separately before `ezra-executing-
 
 ## Before drafting a new plan
 
-[Ezra brainstorming](../../../../.agents/skills/ezra-brainstorming/SKILL.md) records the task's decisions and
-clarity in the current checkout's brainstorm file. Requirements or a supplied specification can populate the
-record. The user resolves material choices and confirms the design before planning.
+[Ezra brainstorming](../../../../.agents/skills/ezra-brainstorming/SKILL.md) owns the record at
+`ezra/brainstorms/<project-key>/<task-slug>.md` in the active profile. Requirements or a specification
+can populate the record. The user resolves material choices and confirms the design.
 
-`ezra-writing-plans` runs its brainstorm validator before drafting a new plan. The record must match the current
-checkout and task, have at least 80% clarity, have zero open material decisions, and record the user's design
-confirmation. If validation fails, continue clarifying the design. A ready record allows the agent to draft a
-plan. The user separately approves that plan before implementation.
+Before drafting in a file or in chat, `ezra-writing-plans` runs the brainstorming skill's validator with the
+exact slug and no flags. Require a matching checkout and task, at least 80% clarity, zero open material
+decisions and confirmed design. If the record is missing, warn the user and suggest brainstorming. On any
+validation failure explain why and stop before drafting. Save the verified slug in `brainstorm` alongside
+`status: draft` and pass it to review. Design confirmation and plan approval are separate decisions.
 
-When looking for an existing plan, search outside the `brainstorms/` subdirectory, which holds the task's design record.
+If drafting or the first review of a new plan reveals a material choice, stop and return to brainstorming.
+Resolve the choice with the user, obtain confirmation of the revised design and rerun strict validation
+on the updated record before continuing, even for a chat draft.
+
+## Existing plans
+
+Select an exact, readable file or chat plan before review, execution or resume. If absent or explicitly
+unavailable, explain why and ask for the plan or suggest `ezra-writing-plans`. Ask which version to use if
+ambiguous. Stop before delegating, giving a verdict, changing status or acting. Never substitute a similar
+file, a discussion or a new draft.
+
+Read all specifications supplied separately or linked from the plan. Ignore discussion links and exclude
+old `ezra/plans/<project-key>/brainstorms/` records from discovery and reads, even when directly referenced.
+Leave them untouched.
+
+For optional context use the plan's `brainstorm` slug or, if absent, an exact slug from the request or agreed context. Never
+infer it from the filename. Skip uncertain matches. From the target checkout run the brainstorming skill's
+`validate-brainstorm.mjs <task-slug> --context`. Read only the path returned on exit 0. Continue silently
+if missing (2) and ignore unusable records (1). Open questions remain unresolved. Report conflicts without
+overriding the plan. Context never determines plan approval.
 
 ## Plan review
 
@@ -40,7 +60,8 @@ The standalone validator reads simple `key: value` fields, one per line. Keep st
 the plan body. Duplicate fields, nested data, and multiline values stop validation.
 
 The skills maintain the status in the user's plan. By default, each checkout has its own plan directory
-under `ezra/plans/` in the active Codex profile. `ezra-ai setup` preserves user plans.
+under `ezra/plans/` in the active Codex profile. Preserve all other fields when changing status.
+`ezra-ai setup` preserves both user plans and discussion records.
 
 | Status | When to set it | What happens next |
 | --- | --- | --- |
@@ -83,6 +104,11 @@ partial success requires approval of the revised draft.
 
 ## Plans in chat
 
-For a chat-only plan or a file the user wants left untouched, track the same status and explicit approval
-in the conversation. If that record is unavailable, present the plan for approval again. In read-only mode,
-leave all files unchanged and limit the response to the requested review or proposal.
+For a chat-only plan, track status, approval and progress in the conversation. If the approval record
+is unavailable, present the plan for approval again.
+
+For a saved plan the user wants left untouched, validate the file's project and status on every start
+or resume. Only a successful validation allows execution. Keep progress and completion in chat without
+editing the file. Chat approval cannot override a failed file check.
+
+In read-only mode, leave all files unchanged and limit the response to the requested review or proposal.

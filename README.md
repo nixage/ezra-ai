@@ -37,11 +37,15 @@ In your project's Codex chat, type `$` to find a skill, then send its name with 
 1. `$ezra-brainstorming` records decisions and tracks clarity for a task. Supply an existing specification to
    prefill the record and answer any remaining material questions.
 2. `$ezra-writing-plans` checks the saved brainstorm for at least 80% clarity, resolved material choices, and
-   your design confirmation. It then drafts the plan and runs one automatic plan review.
+   your design confirmation. Without a ready record it stops before drafting, even in chat. It reviews the first
+   complete draft automatically.
 3. Discuss the findings and decide any open questions in chat, then explicitly approve the current plan. Use
    `$ezra-review-plan` to request another review.
 4. `$ezra-executing-plans` implements the approved plan, runs its checks, and records progress.
 5. `$ezra-code-review` reviews the resulting changes for missed requirements and regressions.
+
+Review and execution both stop if the requested plan is missing. For an existing file or chat plan,
+the discussion adds context when available. Only your approval of the plan authorizes implementation.
 
 You can also invoke a skill on its own. Use `$ezra-analyze` to investigate existing behavior, `$ezra-create-test` to write
 tests, `$ezra-create-legacy-test` to capture current behavior before refactoring, and `$ezra-review-test` to review tests.
@@ -50,10 +54,10 @@ tests catch.
 
 ## Daily Use and Updates
 
-New plans are stored in a directory for the current project under
-`~/.codex/ezra/plans/`. If you set `CODEX_HOME`, the plans are stored under that profile instead. To write plans in
-`workspace-write` mode, start a session with
-[write access to the plans directory](docs/reference/configuration.md#plan-storage).
+Ezra stores discussions in `~/.codex/ezra/brainstorms/<project-key>/` and plans in
+`~/.codex/ezra/plans/<project-key>/`. Setting `CODEX_HOME` replaces `~/.codex` for both.
+Old discussions nested under plans stay on disk and are ignored. In `workspace-write` mode, grant
+[write access](docs/reference/configuration.md#plan-storage) only to the directories you need.
 
 To update, install the desired version of `@ezra-ai/cli` from npm. Run `ezra-ai setup --dry-run` to preview the changes,
 then run `ezra-ai setup`. If setup reports a conflict or an incomplete installation, follow the

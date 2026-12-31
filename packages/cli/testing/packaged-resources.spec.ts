@@ -98,7 +98,8 @@ it('connects installed analysis, review and planning resources across a separate
   const brainstorming = join(skillsRoot, 'ezra-brainstorming', 'SKILL.md');
   const brainstormTemplate = join(skillsRoot, 'ezra-brainstorming', 'assets', 'brainstorm.md');
   const writer = join(skillsRoot, 'ezra-writing-plans', 'SKILL.md');
-  const brainstormValidator = join(skillsRoot, 'ezra-writing-plans', 'scripts', 'validate-brainstorm.mjs');
+  const brainstormResolver = join(skillsRoot, 'ezra-brainstorming', 'scripts', 'resolve-brainstorm-directory.mjs');
+  const brainstormValidator = join(skillsRoot, 'ezra-brainstorming', 'scripts', 'validate-brainstorm.mjs');
   const links = (file: string) => skillLinks(file, String(files.get(file)));
   const roleLinks = (skill: string) =>
     [...links(join(skillsRoot, skill, 'SKILL.md'))].filter((path) => dirname(path) === agentsRoot).sort();
@@ -120,9 +121,14 @@ it('connects installed analysis, review and planning resources across a separate
   expect(links(executor)).toContain(validator);
   expect(links(reviewPlan)).toContain(template);
   expect(links(reviewPlan)).toContain(resolver);
-  expect(frontmatter(files.get(template))).toMatchObject({ status: 'draft' });
+  expect(frontmatter(files.get(template))).toMatchObject({ status: 'draft', brainstorm: 'replace-with-task-slug' });
+  expect(links(executor)).toContain(brainstormValidator);
+  expect(links(reviewPlan)).toContain(brainstormValidator);
   expect(links(brainstorming)).toContain(brainstormTemplate);
-  expect(links(brainstorming)).toContain(resolver);
+  expect(links(brainstorming)).toContain(brainstormResolver);
+  expect(links(brainstorming)).toContain(brainstormValidator);
+  expect([...links(brainstorming)].filter((path) => path.startsWith(dirname(writer) + sep))).toEqual([]);
+  expect(links(writer)).toContain(resolver);
   expect(links(writer)).toContain(brainstormValidator);
   expect(frontmatter(files.get(brainstormTemplate))).toMatchObject({
     project: 'replace-with-project-key',

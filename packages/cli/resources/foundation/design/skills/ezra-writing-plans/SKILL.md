@@ -12,18 +12,18 @@ the plan in chat and make no filesystem changes. Leave staging and commits for a
 ## Check brainstorm readiness
 
 Before drafting a new plan in a file or in chat, identify the exact task slug for the current request and run
-the [brainstorm validator](scripts/validate-brainstorm.mjs) from the target project. Use its absolute path
+the [brainstorm validator](../ezra-brainstorming/scripts/validate-brainstorm.mjs) from the target project. Use its absolute path
 relative to this installed `SKILL.md`.
 
 ```sh
-node "<installed-ezra-writing-plans>/scripts/validate-brainstorm.mjs" "<task-slug>"
+node "<installed-ezra-brainstorming>/scripts/validate-brainstorm.mjs" "<task-slug>"
 ```
 
-Proceed only on exit code 0. Read the brainstorm file printed by the validator and use its confirmed design
-as the basis of the new plan. If the task is ambiguous, ask the user to identify it. If validation fails or the
-request reopens a material decision, report the blocker and continue with
-[ezra-brainstorming](../ezra-brainstorming/SKILL.md). A supplied specification can fill the brainstorm record.
-In a read-only or chat-only session, an existing ready record is required before drafting the plan.
+If the task is ambiguous, ask the user to identify it first. Use only the strict invocation above for a new
+plan, including a chat-only or read-only draft. On exit 0, read only the file printed by the validator and
+base the plan on its confirmed design. If missing, warn that no saved discussion was found for this task,
+suggest [ezra-brainstorming](../ezra-brainstorming/SKILL.md) and stop before drafting. For any other failure,
+report the specific reason and stop.
 
 ## Establish the scope
 
@@ -34,10 +34,15 @@ for approval and revisions. Preserve earlier decisions and exact constraints.
 Use a plan path the user supplies. Otherwise, run the [plan directory resolver](scripts/resolve-plan-directory.mjs)
 with Node from the target project, using the resolver's absolute path relative to this installed `SKILL.md`.
 It prints the directory under the active Codex profile's `ezra/plans/`. Match the task and scope before reusing a plan. For a revision, read the existing plan
-first and update it in place. Preserve unrelated metadata, manual notes, and completed steps that still apply.
+first and update it in place. Preserve the brainstorm field if present, other metadata, manual notes, and
+completed steps that still apply. Older plans need no new discussion to be revised. Follow the workflow's
+[context rules](../../../docs/foundation/design/workflow.md#existing-plans) for revisions. Read all supplied
+or linked specifications. Never follow discussion links or open old records nested under plans.
 Return a materially revised plan to `draft`. Keep the status for edits that leave the agreement unchanged.
 
-When the user explicitly approves the current draft after reviewing it, change only its status to `approved`.
+When the user explicitly approves the current draft, record `approved` in chat for a chat-only plan.
+For a saved draft, change only its status to `approved` if edits are allowed. If the user wants the file
+left untouched, explain that the draft cannot run until its saved status reflects approval.
 Stop there unless the user also requests execution. In that case, follow
 [ezra-executing-plans](../ezra-executing-plans/SKILL.md) within the requested scope.
 
@@ -48,14 +53,20 @@ Reuse existing interfaces where they fit. Cite the code behind key decisions wit
 interfaces, and behavior as proposals without inventing line numbers. If you cannot verify a detail, say
 what the implementer should inspect.
 
-If an unresolved decision changes what to build, show a concrete case where the alternatives produce
-different results. Ask about the most consequential choice. Mark dependent steps as conditional and plan
-the parts that are clear.
+If a material decision emerges while preparing a new plan, stop drafting, even after successful validation.
+Show where the alternatives produce different results and return to brainstorming. Resume only after the
+user resolves the choice, confirms the updated design and the saved record passes strict validation again.
+Until then, do not save, present or submit a partial draft for review.
+
+When revising an existing plan, ask about unresolved choices and mark dependent steps as conditional.
+Keep those choices open until the user decides.
 
 ## Organize the work
 
 Use the [plan template](assets/plan.md) for saved and chat-only plans. Start every new plan with
-`status: draft` in YAML frontmatter, followed by a single `#` title.
+a flat YAML header containing `status: draft` and `brainstorm: <task-slug>`, followed by a single `#` title.
+Use the exact slug that passed strict validation. Keep it independent of the plan filename and include it
+in the text for chat-only plans.
 Write headings in the user's language, replace the placeholders, and omit sections that do not apply.
 For a small change, a checklist can state the files, actions, and expected outcomes inline.
 When revising an existing plan, keep its structure where it already covers the same information.
@@ -98,9 +109,9 @@ covers rejection of 101 data rows.
 ## Review and save the plan
 
 Reread the requirements and trace each one to a task and a check. Look for boundary cases and failures the
-plan overlooks. Add each missing check to the task that owns the behavior, or flag the decision needed to
-define the expected result. Resolve inconsistent names, types, paths, and ordering. Replace vague steps
-with concrete outcomes and remove work outside the agreed scope.
+plan overlooks. Add missing checks to the tasks they cover. If a check exposes an unresolved material
+decision, follow [the scope rules](#establish-the-scope). Resolve inconsistent names, types, paths, and
+ordering. Replace vague steps with concrete outcomes and remove work outside the agreed scope.
 
 Reserve final verification for checks that span tasks or cover the complete change. Avoid repeating a task's
 checks. Keep planned results distinct from observed results. For a read-only or chat-only request,
@@ -116,8 +127,8 @@ directory for the current session.
 ## Review the first draft
 
 When the first complete draft of a new plan is ready, run [ezra-review-plan](../ezra-review-plan/SKILL.md)
-once before presenting the plan. Supply the exact saved draft or its chat-only text, the requirements, and
-the agreed decisions. Run further reviews only if the user requests one.
+once before presenting the plan. Supply the exact saved draft or its chat-only text, the verified brainstorm
+slug, requirements and agreed decisions. Run further reviews only if the user requests one.
 
 ## Present the plan
 
@@ -126,10 +137,10 @@ after the link or inline plan, add a “What the plan covers” heading in the u
 plan in 2–4 bullets. Name the main changes, the expected outcome, and how it will be verified. For a revision,
 highlight what changed.
 
-After the summary, report the findings and verdict of any review run for this draft. Discuss open findings and
-later revisions with the user in chat. When a material decision is open, explain the options and their
-consequences, ask the user what to do, and wait for their answer before revising the affected part. Apply the
-user's decisions to the draft.
+After the summary, report the findings and verdict of any review run for this draft. If the first review
+reopens the design, return to brainstorming and repeat strict validation before continuing the new plan.
+For later revisions, discuss open findings in chat. Explain the options and their consequences and wait for
+the user's decision before revising the affected part.
 
 Once blockers and material decisions are resolved, ask the user to explicitly approve the current draft or
 request changes. Stop before implementation, even if the initial request included execution.

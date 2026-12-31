@@ -1,11 +1,11 @@
 ---
 title: Codex Profile
-description: How Ezra selects a Codex profile and where it stores plans and global resources.
+description: How Ezra selects a Codex profile and where it stores discussions, plans and global resources.
 ---
 
 # Codex Profile
 
-Ezra selects the active Codex home from `CODEX_HOME`, falling back to `~/.codex`. Set `CODEX_HOME` to an absolute path with no leading or trailing whitespace so setup and the plan resolver select the same profile. Setup trims the value before checking that it is absolute. The plan resolver uses the supplied value as-is and resolves it against the working directory if it is relative. Ezra uses this home for shared agents, documentation, installation state, global instructions, and plans. Shared skills always live in the OS user's `~/.agents/skills/`.
+Ezra selects the active Codex home from `CODEX_HOME`, falling back to `~/.codex`. Set `CODEX_HOME` to an absolute path with no leading or trailing whitespace so setup and both directory resolvers select the same profile. Setup trims the value before checking that it is absolute. Each resolver uses the supplied value as-is and resolves it against the working directory if it is relative. Ezra uses this home for shared agents, documentation, installation state, global instructions, discussions, and plans. Shared skills always live in the OS user's `~/.agents/skills/`.
 
 ## Profile Ownership
 
@@ -17,22 +17,41 @@ Put repository-specific rules in the project's `AGENTS.md`. In the selected prof
 
 ## Plan Storage
 
-Plans live under `<Codex home>/ezra/plans/<project-key>/`. The key identifies the canonical Git root and distinguishes separate checkouts with the same name. The plan resolver requires `git` on `PATH` even outside a Git repository, where it uses the canonical working directory as the project root. Writing a plan creates the directory when needed.
+The active Codex profile holds two user-managed directories.
 
-The writing, review, and execution skills use the same project directory. For review or execution, a supplied path can select an existing plan. Before execution, the workflow checks both the plan's status and the target checkout.
+| Record | Path relative to the profile |
+| --- | --- |
+| Discussion | `ezra/brainstorms/<project-key>/<task-slug>.md` |
+| Implementation plan by default | `ezra/plans/<project-key>/<plan-name>.md` |
 
-Brainstorm records live at `<Codex home>/ezra/plans/<project-key>/brainstorms/<task-slug>.md`. The task slug
-identifies a particular design within the checkout. The plan-writing skill validates that record before drafting
-a new plan, including a draft shown only in chat. A read-only session can use an existing ready record.
+Both resolvers require `git` on `PATH` and derive the same project key from the canonical Git root,
+or the canonical working directory outside Git. Separate checkouts with the same name have different keys.
+Old records in `ezra/plans/<project-key>/brainstorms/` stay on disk. Skills ignore them and setup leaves them
+in place without migration.
 
-In a `workspace-write` session, grant write access to the specific plan directory or plans root for saving
-brainstorms and plans. From the repository, you can open a session with the plans root as an additional writable directory.
+Every new plan, including a chat draft, requires a saved discussion for the same checkout and task with at
+least 80% clarity, no open material choices and a confirmed design. Its exact slug goes in the plan's
+`brainstorm` field, so renaming the plan preserves the association. Review and execution require a specific
+plan in a file or chat and stop if it is missing. For an existing plan, discussion context is optional.
+Execution checks the project and status of every saved plan. If the file must stay unchanged, progress
+is recorded in chat. For plans that exist only in chat, the conversation serves as the approval record.
+
+In `workspace-write` mode, start a session from the repository with access to both directories when you
+intend to save discussions and plans.
 
 ```sh
-ezra_plans_dir="${CODEX_HOME:-$HOME/.codex}/ezra/plans"
-mkdir -p "$ezra_plans_dir" &&
-  ezra_plans_dir="$(cd -P -- "$ezra_plans_dir" && pwd)" &&
-  codex --sandbox workspace-write --add-dir "$ezra_plans_dir"
+ezra_home="${CODEX_HOME:-$HOME/.codex}/ezra"
+mkdir -p "$ezra_home/brainstorms" "$ezra_home/plans" &&
+  codex --sandbox workspace-write --add-dir "$ezra_home/brainstorms" --add-dir "$ezra_home/plans"
 ```
 
-For an existing plan, you can pass the project-specific subdirectory instead. See [the CLI reference](cli.md#setup) for the installed files.
+For brainstorming alone, grant access only to the discussion directory.
+
+```sh
+ezra_home="${CODEX_HOME:-$HOME/.codex}/ezra"
+mkdir -p "$ezra_home/brainstorms" &&
+  codex --sandbox workspace-write --add-dir "$ezra_home/brainstorms"
+```
+
+For narrower access, pass the existing project-specific directories instead. See the
+[CLI reference](cli.md#setup) for installed files.
