@@ -5,6 +5,8 @@ description: Review existing tests without editing files. Identify missed behavi
 
 # Review Tests
 
+Identify the [requested testing outcome](../../../docs/foundation/general/skill-workflow.md#choose-a-skill) before running checks or editing.
+
 Return findings in the response. Leave the working tree and Git index unchanged. If a command could write caches,
 reports, or snapshots, run it in an isolated copy that includes the changes under review or use static analysis.
 
@@ -37,7 +39,8 @@ yourself and label the result as self-review.
   [API contract](../../../docs/foundation/testing/contracts.md).
 - Check whether [shared state](../../../docs/foundation/testing/fixtures.md), timing, or private implementation
   details could make correct behavior fail. Explain the triggering condition. A single failure alone cannot
-  establish that a test is intermittent.
+  establish that a test is intermittent. When retry results differ, check the
+  [run conditions](../../../docs/foundation/testing/test-quality.md#intermittent-failures) before attributing a cause.
 
 ## Look for missing behavior
 

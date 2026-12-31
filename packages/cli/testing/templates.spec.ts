@@ -17,6 +17,8 @@ describe('Foundation templates', () => {
 
     expect(index).toContain('Do not edit');
     expect(index).not.toContain('| Document |');
+    expect(index).toContain('No shared documents are available.');
+    expect(index).not.toContain('ai-toolkit');
   });
 
   it('groups direct links and reading guidance by module and topic', () => {

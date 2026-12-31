@@ -13,6 +13,8 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
+import { readyBrainstorm } from './brainstorm-fixture.mjs';
+
 const scripts = join(import.meta.dirname, '../resources/foundation/design/skills/ezra-brainstorming/scripts');
 const validator = join(scripts, 'validate-brainstorm.mjs');
 const resolver = join(scripts, 'resolve-brainstorm-directory.mjs');
@@ -55,22 +57,12 @@ describe('standalone brainstorm validator', () => {
     return result.stdout;
   }
 
-  function document(directory: string, overrides?: Record<string, string | number | boolean>) {
-    const metadata = {
-      project: basename(directory),
-      task,
-      clarity: 80,
-      goal_confirmed: true,
-      behavior_confirmed: true,
-      scope_confirmed: true,
-      constraints_confirmed: true,
-      success_criteria_confirmed: false,
-      open_material_decisions: 0,
-      design_confirmed: true,
-      ...overrides,
-    };
-    const header = Object.entries(metadata).map(([key, value]) => `${key}: ${value}`);
-    return ['---', ...header, '---', '# CSV import', ''].join('\n');
+  function document(directory: string, overrides: Record<string, string | number | boolean> = {}) {
+    let content = readyBrainstorm(basename(directory), task);
+    for (const [key, value] of Object.entries(overrides)) {
+      content = content.replace(new RegExp(`^${key}: .+$`, 'm'), `${key}: ${value}`);
+    }
+    return content;
   }
 
   function write(directory: string, content: string, slug = task) {
@@ -86,107 +78,157 @@ describe('standalone brainstorm validator', () => {
     expect(result.stderr).toMatch(reason);
   }
 
-  it('prints the exact file at 80% clarity with confirmed design and no material decisions open', () => {
+  it('rejects the old 80% record with unconfirmed success criteria without overwriting it', () => {
     const directory = brainstorms();
-    const slug = 'em-5142-import';
-    const content = document(directory, {
-      task: slug,
-      clarity: 80,
-      goal_confirmed: true,
-      behavior_confirmed: true,
-      scope_confirmed: true,
-      constraints_confirmed: true,
-      success_criteria_confirmed: false,
-      open_material_decisions: 0,
-      design_confirmed: true,
-    });
-    write(directory, content, slug);
-    const file = join(directory, 'em-5142-import.md');
-
-    expect(run(project, validator, slug)).toEqual({ status: 0, stdout: file, stderr: '' });
-    expect(readFileSync(file, 'utf8')).toBe(content);
+    const original = [
+      '---',
+      `project: ${basename(directory)}`,
+      `task: ${task}`,
+      'clarity: 80',
+      'goal_confirmed: true',
+      'behavior_confirmed: true',
+      'scope_confirmed: true',
+      'constraints_confirmed: true',
+      'success_criteria_confirmed: false',
+      'open_material_decisions: 0',
+      'design_confirmed: true',
+      '---',
+      '',
+    ].join('\n');
+    const file = write(directory, original);
+    expectBlocked(run(project, validator, task), /legacy.*different slug/i);
+    expectBlocked(run(project, validator, task, '--context'), /legacy.*different slug/i);
+    expect(readFileSync(file, 'utf8')).toBe(original);
   });
 
-  it('accepts full clarity with no open decisions', () => {
+  it('prints the exact path for a complete discussion with evidence beyond a thematic break', () => {
     const directory = brainstorms();
-    const file = write(
-      directory,
-      document(directory, { clarity: 100, success_criteria_confirmed: true, open_material_decisions: 0 }),
-    );
-
+    const content =
+      document(directory, { criterion_architecture: 'delegated', criterion_migration: 'not-applicable' })
+        .replace('---\n# CSV import', 'criterion_extra_retry: confirmed\n---\n# CSV import\n\n---\n')
+        .replace(
+          'Source: Import specification, architecture',
+          'Delegation: Developer granted internal architecture\nChoice: Separate parser',
+        )
+        .replace('Source: Import specification, migration', 'Reason: No stored records') +
+      '## criterion_extra_retry\nSource: Developer chose to skip duplicates\n';
+    const file = write(directory, content);
     expect(run(project, validator, task)).toEqual({ status: 0, stdout: file, stderr: '' });
   });
 
-  it('blocks an evidenced clarity score below 80%', () => {
+  it.each([
+    [{ criterion_success_criteria: 'unknown' }, /criterion_success_criteria/],
+    [{ criterion_security: 'assumed' }, /criterion_security/],
+    [{ open_material_decisions: 1 }, /1 open material/],
+    [{ design_confirmed: false }, /confirmation/],
+  ] as const)('allows unfinished %j only as context', (fields, reason) => {
     const directory = brainstorms();
-    const file = write(
-      directory,
-      document(directory, {
-        clarity: 60,
-        goal_confirmed: true,
-        behavior_confirmed: false,
-        scope_confirmed: true,
-        constraints_confirmed: true,
-        success_criteria_confirmed: false,
-        design_confirmed: true,
-      }),
-    );
-
-    expectBlocked(run(project, validator, task), /60%.*at least 80%/);
+    const file = write(directory, document(directory, fields));
+    expectBlocked(run(project, validator, task), reason);
     expect(run(project, validator, task, '--context')).toEqual({ status: 0, stdout: file, stderr: '' });
   });
 
-  it.each([1, 2])('blocks %i open material decisions even with full clarity', (count) => {
+  it.each([
+    ['confirmed', 'Source:   ', 'Source'],
+    ['confirmed', '```md\nSource: Only an example\n```', 'Source'],
+    ['confirmed', 'Source: <!-- draft --> <!-- TBD -->', 'Source'],
+    ['confirmed', '   # Appendix\nSource: Another decision', 'Source'],
+    ['delegated', 'Choice: Use a service', 'Delegation'],
+    ['delegated', 'Delegation: Internal architecture', 'Choice'],
+    ['delegated', 'Delegation: Internal\n  ## Appendix\nChoice: Other', 'Choice'],
+    ['delegated', 'Delegation: Internal\n<!--\nChoice: Old\n-->', 'Choice'],
+    ['delegated', 'Delegation: Internal\nChoice: <!-- TBD -->', 'Choice'],
+    ['not-applicable', 'Reason: ', 'Reason'],
+    ['not-applicable', 'Reason: <!-- obsolete\nexplanation -->', 'Reason'],
+  ])('requires visible evidence in the matching %s section (case %#)', (status, evidence, missing) => {
     const directory = brainstorms();
-    const file = write(
-      directory,
-      document(directory, { clarity: 100, success_criteria_confirmed: true, open_material_decisions: count }),
-    );
-
-    expectBlocked(run(project, validator, task), new RegExp(`${count} open material decisions`));
+    const content = document(directory, { criterion_architecture: status })
+      .replace('Source: Import specification, architecture', evidence)
+      .replace(
+        '## criterion_ownership',
+        '## criterion_ownership\nChoice: Parser\nDelegation: Ownership\nReason: Unchanged',
+      );
+    const file = write(directory, content);
+    expectBlocked(run(project, validator, task), new RegExp(`Missing ${missing} for "criterion_architecture"`));
     expect(run(project, validator, task, '--context')).toEqual({ status: 0, stdout: file, stderr: '' });
   });
 
-  it('blocks a draft whose design the developer has not confirmed', () => {
+  it('keeps visible evidence after a fence marker in a comment and a comment marker in a code block', () => {
     const directory = brainstorms();
-    const file = write(
-      directory,
-      document(directory, { clarity: 100, success_criteria_confirmed: true, design_confirmed: false }),
+    const content = document(directory).replace(
+      '## criterion_goal\nSource: Import specification, goal',
+      [
+        '  ##\tcriterion_goal ##',
+        '<!--',
+        '```',
+        '## criterion_goal',
+        '-->',
+        '~~~',
+        '<!--',
+        '~~~',
+        'Source: <!-- draft --> Developer',
+      ].join('\n'),
     );
+    const file = write(directory, content);
+    expect(run(project, validator, task)).toEqual({ status: 0, stdout: file, stderr: '' });
+  });
 
-    expectBlocked(run(project, validator, task), /developer.s confirmation/);
+  it.each([
+    '## criterion_extra_retry',
+    '##  criterion_extra_retry',
+    '  ## criterion_extra_retry',
+    '## criterion_extra_retry ##',
+  ])('keeps a question without a status open for heading "%s"', (heading) => {
+    const directory = brainstorms();
+    const file = write(directory, document(directory) + `${heading}\nHow should retries behave?\n`);
+    expectBlocked(run(project, validator, task), /Missing status for "criterion_extra_retry"/);
     expect(run(project, validator, task, '--context')).toEqual({ status: 0, stdout: file, stderr: '' });
   });
 
-  it('blocks a reported clarity score that exceeds the confirmed areas', () => {
+  it('rejects conflicting copies of a criterion section', () => {
     const directory = brainstorms();
-    write(
-      directory,
-      document(directory, {
-        clarity: 80,
-        goal_confirmed: true,
-        behavior_confirmed: false,
-        scope_confirmed: true,
-        constraints_confirmed: true,
-        success_criteria_confirmed: false,
-      }),
+    write(directory, document(directory) + '## criterion_goal\nSource: Different goal\n');
+    expectBlocked(run(project, validator, task), /Duplicate.*criterion_goal/);
+  });
+
+  it.each([
+    ['assumed', /Resolve "criterion_extra_retry" \(assumed\)/],
+    ['unknown', /Resolve "criterion_extra_retry" \(unknown\)/],
+    ['confirmed', null],
+  ] as const)('checks status %s on a task-specific question with evidence', (status, reason) => {
+    const directory = brainstorms();
+    const content =
+      document(directory).replace('---\n# CSV import', `criterion_extra_retry: ${status}\n---\n# CSV import`) +
+      '## criterion_extra_retry\nSource: Import specification\nReason: Skip saved IDs to prevent duplicates.\n';
+    const file = write(directory, content);
+    const result = run(project, validator, task);
+    if (reason) expectBlocked(result, reason);
+    else expect(result).toEqual({ status: 0, stdout: file, stderr: '' });
+    expect(run(project, validator, task, '--context')).toEqual({ status: 0, stdout: file, stderr: '' });
+  });
+
+  it('requires a source for a confirmed task-specific question', () => {
+    const directory = brainstorms();
+    const content = document(directory).replace(
+      '---\n# CSV import',
+      'criterion_extra_retry: confirmed\n---\n# CSV import',
     );
-
-    expectBlocked(run(project, validator, task), /80%.*confirmed areas give 60%/);
+    const file = write(directory, content + '## criterion_extra_retry\nSkip saved IDs.\n');
+    expectBlocked(run(project, validator, task), /Missing Source for "criterion_extra_retry"/);
+    expect(run(project, validator, task, '--context')).toEqual({ status: 0, stdout: file, stderr: '' });
   });
 
-  it('requires clarity to be a plain integer', () => {
+  it.each([
+    ['criterion_goal: confirmed', '', /Missing.*criterion_goal/],
+    ['criterion_ux: confirmed', '', /Missing.*criterion_ux/],
+    ['criterion_goal: confirmed', 'criterion_goal: confirmed\ncriterion_goall: confirmed', /Invalid brainstorm/],
+    ['criterion_goal: confirmed', 'criterion_goal: not-applicable', /criterion_goal/],
+    ['schema_version: 2', '', /schema_version/],
+  ] as const)('rejects invalid schema edits to %s in both modes (case %#)', (before, after, reason) => {
     const directory = brainstorms();
-    write(directory, document(directory, { clarity: '80.0' }));
-
-    expectBlocked(run(project, validator, task), /clarity to be an integer/);
-  });
-
-  it('rejects non-boolean confirmation metadata', () => {
-    const directory = brainstorms();
-    write(directory, document(directory, { scope_confirmed: 'yes' }));
-
-    expectBlocked(run(project, validator, task), /true or false.*scope_confirmed/);
+    write(directory, document(directory).replace(before, after));
+    expectBlocked(run(project, validator, task), reason);
+    expectBlocked(run(project, validator, task, '--context'), reason);
   });
 
   it('reports the missing record without reading a similarly named task', () => {
@@ -245,15 +287,18 @@ describe('standalone brainstorm validator', () => {
 
   it('rejects duplicate frontmatter values even if both would pass', () => {
     const directory = brainstorms();
-    const content = document(directory).replace('clarity: 80', 'clarity: 80\nclarity: 80');
+    const content = document(directory).replace(
+      'criterion_goal: confirmed',
+      'criterion_goal: confirmed\ncriterion_goal: confirmed',
+    );
     write(directory, content);
 
-    expectBlocked(run(project, validator, task), /Duplicate.*clarity/);
+    expectBlocked(run(project, validator, task), /Duplicate.*criterion_goal/);
   });
 
   it('rejects structured metadata in the opening frontmatter', () => {
     const directory = brainstorms();
-    const content = document(directory).replace('behavior_confirmed: true', 'behavior_confirmed:\n  - true');
+    const content = document(directory).replace('criterion_goal: confirmed', 'criterion_goal:\n  - confirmed');
     write(directory, content);
 
     expectBlocked(run(project, validator, task), /Invalid brainstorm frontmatter/);
@@ -284,7 +329,8 @@ describe('standalone brainstorm validator', () => {
   it.each([
     [{ design_confirmed: 'yes' }, /true or false.*design_confirmed/],
     [{ open_material_decisions: -1 }, /nonnegative integer/],
-    [{ clarity: 60 }, /confirmed areas give 80%/],
+    [{ criterion_goal: 'yes' }, /criterion_goal/],
+    [{ schema_version: 3 }, /schema_version/],
     [{ project: 'other' }, /project must match/],
     [{ task: 'other' }, /task must match/],
   ] as const)('checks metadata in both modes for %j', (fields, reason) => {
@@ -305,17 +351,7 @@ describe('standalone brainstorm validator', () => {
     expect(run(project, validator, task, '--context')).toEqual(missing);
 
     const legacy = join(codexHome, 'ezra', 'plans', basename(directory), 'brainstorms');
-    const original = document(directory, {
-      task: 'em-5142-import',
-      clarity: 100,
-      goal_confirmed: true,
-      behavior_confirmed: true,
-      scope_confirmed: true,
-      constraints_confirmed: true,
-      success_criteria_confirmed: true,
-      open_material_decisions: 0,
-      design_confirmed: true,
-    });
+    const original = document(directory);
     const old = write(legacy, original);
     mkdirSync(directory, { recursive: true });
 
@@ -361,7 +397,7 @@ describe('standalone brainstorm validator', () => {
   it('keeps discussions usable when an unrelated plans symlink is dangling', () => {
     const directory = brainstorms();
     const slug = 'ez-42-import';
-    const file = write(directory, document(directory, { task: slug, clarity: 80, design_confirmed: true }), slug);
+    const file = write(directory, document(directory, { task: slug }), slug);
     symlinkSync(join(root, 'offline'), join(codexHome, 'ezra', 'plans'), 'junction');
 
     const ready = { status: 0, stdout: file, stderr: '' };

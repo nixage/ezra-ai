@@ -22,6 +22,7 @@ import { promisify } from 'node:util';
 import workspace from '../../../package.json' with { type: 'json' };
 import lock from '../../../package-lock.json' with { type: 'json' };
 import toolkit from '../package.json' with { type: 'json' };
+import { readyBrainstorm } from './brainstorm-fixture.mjs';
 
 const packageRoot = dirname(import.meta.dirname);
 const workspaceRoot = join(packageRoot, '../..');
@@ -255,25 +256,17 @@ describe('build:packages:all', () => {
     expect(existsSync(join(planScripts, 'validate-brainstorm.mjs'))).toBe(false);
     const brainstorm = join(directory, `${task}.md`);
     mkdirSync(dirname(brainstorm), { recursive: true });
-    writeFileSync(
-      brainstorm,
-      [
-        '---',
-        `project: ${basename(planDirectory)}`,
-        `task: ${task}`,
-        'clarity: 80',
-        'goal_confirmed: true',
-        'behavior_confirmed: true',
-        'scope_confirmed: true',
-        'constraints_confirmed: false',
-        'success_criteria_confirmed: true',
-        'open_material_decisions: 0',
-        'design_confirmed: true',
-        '---',
-        '# Import',
-        '',
-      ].join('\n'),
-    );
+    const legacy = join(directory, 'old.md');
+    writeFileSync(legacy, '---\nclarity: 100\n---\n');
+    expect(cli('setup')).toContain('No changes');
+    expect(readFileSync(legacy, 'utf8')).toBe('---\nclarity: 100\n---\n');
+    const index = readFileSync(join(profile, 'ezra/docs/readme.md'), 'utf8');
+    expect(index).toContain('(foundation/general/skill-workflow.md)');
+    const skill = join(userHome, '.agents/skills/ezra-brainstorming/SKILL.md');
+    const link = /\(([^()]+general\/decision-making\.md)\)/.exec(readFileSync(skill, 'utf8'))?.[1];
+    expect(link).toBeDefined();
+    expect(readFileSync(join(dirname(skill), decodeURIComponent(link!)), 'utf8')).toContain('## Delegation');
+    writeFileSync(brainstorm, readyBrainstorm(basename(planDirectory), task));
 
     expect(
       execFileSync(process.execPath, [join(brainstormScripts, 'validate-brainstorm.mjs'), task], profileOptions).trim(),

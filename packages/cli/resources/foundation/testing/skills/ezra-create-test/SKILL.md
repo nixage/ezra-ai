@@ -5,6 +5,8 @@ description: Plan, write, or update tests for a specified behavior, a change to 
 
 # Plan and Write Tests
 
+Identify the [requested testing outcome](../../../docs/foundation/general/skill-workflow.md#choose-a-skill) before running checks or editing.
+
 Find the public entry point, its callers, and existing tests for the requested behavior. Check the project's local
 documentation index for test conventions and commands. Use the [global index](../../../docs/readme.md) for
 relevant technology guides. Where guidance is missing, inspect the runner configuration and nearby tests.
@@ -26,7 +28,7 @@ yourself and report that limitation.
 
 1. Turn each requirement into a starting state, an action, and an observable outcome. For a regression, preserve
    the shortest sequence that triggers the failure. For a limit, include the boundary and its neighbors.
-2. Derive expectations from the contract. If two interpretations fit, show an input that separates them and flag
+2. Derive expectations from the contract. For an unclear rule, [check the source](../../../docs/foundation/general/decision-making.md#trace-the-source). If two interpretations fit, show an input that separates them and flag
    the unresolved decision. Leave that expectation open while covering the agreed behavior.
 3. Compare the [scenarios and test levels](../../../docs/foundation/testing/principles.md) with existing
    coverage. For each gap, identify the defect, the narrowest level that exposes it, and which dependencies must
@@ -38,6 +40,7 @@ If the user asks only for a plan, return the cases, levels, dependencies, and op
 
 ## Write the tests
 
+For a tests-only request, leave product code unchanged even when a test exposes a defect.
 Extend the closest relevant suite or create one following the project's conventions. Keep scenario inputs visible
 in the test and use [fixtures](../../../docs/foundation/testing/fixtures.md) for incidental setup.
 Choose [assertions](../../../docs/foundation/testing/assertions.md) that would fail for the identified defect.

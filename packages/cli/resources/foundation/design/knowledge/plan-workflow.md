@@ -14,9 +14,12 @@ contracts, and checks, so the user reviews it separately before `ezra-executing-
 `ezra/brainstorms/<project-key>/<task-slug>.md` in the active profile. Requirements or a specification
 can populate the record. The user resolves material choices and confirms the design.
 
-Before drafting in a file or in chat, `ezra-writing-plans` runs the brainstorming skill's validator with the
-exact slug and no flags. Require a matching checkout and task, at least 80% clarity, zero open material
-decisions and confirmed design. If the record is missing, warn the user and suggest brainstorming. On any
+Require a request for a plan, including one made in advance. Before drafting in a file or in chat,
+`ezra-writing-plans` runs the brainstorming skill's validator with the exact slug and no flags.
+Require a matching checkout and task, a version 2 record with [evidence for every criterion](design-readiness.md#evidence),
+zero open material decisions and explicit design confirmation. A progress percentage cannot qualify a record.
+Leave prior formats in place and choose a different slug if an old record occupies the requested path.
+If the record is missing, warn the user and suggest brainstorming. On any
 validation failure explain why and stop before drafting. Save the verified slug in `brainstorm` alongside
 `status: draft` and pass it to review. Design confirmation and plan approval are separate decisions.
 
@@ -66,7 +69,7 @@ under `ezra/plans/` in the active Codex profile. Preserve all other fields when 
 | Status | When to set it | What happens next |
 | --- | --- | --- |
 | `draft` | A plan is new or materially revised. | Present the plan, resolve blockers and material decisions, then ask the user to approve it or request changes. |
-| `approved` | The user explicitly approves the version they reviewed. | Wait for an execution request unless the user included one with approval. |
+| `approved` | The user explicitly approves the version they reviewed. | Proceed only if the developer has requested execution of this scope. |
 | `in-progress` | Execution of approved work begins. | Track verified steps. Keep this status during pauses, partial runs, or blockers. |
 | `completed` | All tasks and required final checks have passed. | Report the result. A request to resume does not repeat completed work. |
 
@@ -78,6 +81,7 @@ the selected plan. It cannot establish who approved the plan or whether the cont
 
 Present a draft or link to it and summarize its scope, checks, and open decisions. Only the user can
 approve that version. A request to write and execute a plan still requires review once the draft exists.
+An earlier execution request remains valid within its stated scope after explicit approval.
 Before recording approval, check that the plan still matches what the user reviewed. If the version or
 scope is unclear, ask the user to clarify.
 
@@ -87,7 +91,7 @@ asking again. Check that the work still matches the approved scope.
 
 ### Replies to a draft
 
-- “I approve this plan.” Record `approved` and stop.
+- “I approve this plan.” Record `approved`. Stop unless execution was already requested.
 - “I approve this plan. Implement task 1.” Record approval and use `ezra-executing-plans` for task 1 only.
 - “Run the plan.” Ask for approval before changing files or running plan steps. The request alone does
   not establish approval.

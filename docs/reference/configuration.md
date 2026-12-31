@@ -29,8 +29,15 @@ or the canonical working directory outside Git. Separate checkouts with the same
 Old records in `ezra/plans/<project-key>/brainstorms/` stay on disk. Skills ignore them and setup leaves them
 in place without migration.
 
-Every new plan, including a chat draft, requires a saved discussion for the same checkout and task with at
-least 80% clarity, no open material choices and a confirmed design. Its exact slug goes in the plan's
+A new discussion uses `schema_version: 2`. For an older format in the active directory, use a different
+slug and preserve the original file. Review or execution of an existing plan needs no migration.
+
+Every new plan, including a chat draft, requires a request and a saved discussion for the same checkout
+and task. All nine required criteria and every applicable conditional or extra criterion need evidence.
+Assess all fifteen conditional criteria and explain exclusions. Unknowns, assumptions and open material
+choices block completion regardless of percentage. Record the limits and outcome of delegated choices
+under the [decision rules](../architecture/agent-context.md#decisions-and-transitions). The developer
+must explicitly confirm the design. The discussion’s exact slug goes in the plan's
 `brainstorm` field, so renaming the plan preserves the association. Review and execution require a specific
 plan in a file or chat and stop if it is missing. For an existing plan, discussion context is optional.
 Execution checks the project and status of every saved plan. If the file must stay unchanged, progress

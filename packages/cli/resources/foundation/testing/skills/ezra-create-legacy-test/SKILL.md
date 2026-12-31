@@ -5,6 +5,8 @@ description: Write characterization tests for poorly covered code to capture its
 
 # Characterize Existing Behavior
 
+Identify the [requested testing outcome](../../../docs/foundation/general/skill-workflow.md#choose-a-skill) before running checks or editing.
+
 Use the version about to change as the baseline. A characterization test records an observation. Keep any new
 requirements or proposed fixes separate from that record.
 
@@ -28,7 +30,8 @@ and use an isolated copy when needed. Preserve the developer's edits.
    to isolate external effects.
 3. Write focused [assertions](../../../docs/foundation/testing/assertions.md) for stable observations. Store
    the expected values independently. Recomputing them from the current implementation on each run would hide
-   changes. Record surprising outcomes separately, including any conflict with a documented rule.
+   changes. For surprising outcomes, [distinguish observations from requirements](../../../docs/foundation/general/decision-making.md#trace-the-source).
+   Report any conflict with a documented rule.
 4. Run the new tests against the baseline. Investigate differences between runs before relying on the results.
    If the original behavior cannot be observed, report the gap and identify any unverified cases.
 

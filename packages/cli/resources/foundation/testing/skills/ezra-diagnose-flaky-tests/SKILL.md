@@ -5,29 +5,20 @@ description: Diagnose tests that fail intermittently, pass on retry, or depend o
 
 # Diagnose Intermittent Test Failures
 
-Preserve the first failure before retrying. Record the revision, failing test, command, expected and actual result,
-and the last completed step. Capture the seed, order, worker count, and environment differences when available.
-Compare runs of the same revision and inputs. A passing retry alone leaves the cause open.
+Identify the [requested testing outcome](../../../docs/foundation/general/skill-workflow.md#choose-a-skill) before running checks or editing.
 
-Check the local documentation index and runner configuration for reproduction commands. Use the
-[global index](../../../docs/readme.md) for relevant runner or browser guidance.
+Read the [failure comparison guide](../../../docs/foundation/testing/test-quality.md#intermittent-failures)
+before retrying. Capture the first failure and its run conditions. Check the local documentation index and
+runner configuration for reproduction commands. Use the [global index](../../../docs/readme.md) for runner
+or browser guidance. For a read-only request, isolate checks that write artifacts or use supplied evidence.
 
 ## Isolate the cause
 
-Reproduce the original conditions where possible. Change one factor at a time and keep the assertion unchanged.
-Use the [guidance on intermittent failures](../../../docs/foundation/testing/test-quality.md) to interpret
-the results.
-
-| Failure pattern | Comparison | Evidence to look for |
-| --- | --- | --- |
-| Passes alone | Run the failing case with and without the smallest preceding sequence that triggers it | A changed [fixture or shared resource](../../../docs/foundation/testing/fixtures.md) |
-| Fails in parallel | Compare the original worker count with a serial run, then isolate the contested resource | A shared key, file, or port, or a [product race](../../../docs/foundation/testing/integration.md) |
-| Fails on particular machines or dates | Reuse the seed and vary the clock, time zone, locale, or environment separately | An input that differs between runs |
-| Sometimes misses an event | Compare the action, event, and [assertion](../../../docs/foundation/testing/assertions.md) in the trace | A late subscription, a stale observation, or an action that never completed |
-
-Limit retries to comparisons that could distinguish possible causes. Stop when the evidence identifies a cause
-or further checks need unavailable data. If the cause remains uncertain, separate hypotheses from observed facts
-and explain which observation would settle the question.
+Reproduce the original conditions. Choose a comparison from the guide and change one factor at a time.
+For order dependence, isolate [shared state](../../../docs/foundation/testing/fixtures.md#state-outside-the-fixture).
+For parallel failures, check [concurrent updates](../../../docs/foundation/testing/integration.md#concurrent-updates).
+For missed events, trace the [assertion](../../../docs/foundation/testing/assertions.md#assertions-that-can-be-skipped).
+Keep the assertion unchanged. Stop once the evidence identifies a cause or the next comparison needs unavailable data.
 
 ## Verify and report
 
