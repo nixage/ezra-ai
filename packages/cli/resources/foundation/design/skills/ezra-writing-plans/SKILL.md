@@ -5,13 +5,18 @@ description: Write or revise an implementation plan, run one automatic review of
 
 # Write an Implementation Plan
 
+Check [requested transitions](../../../docs/foundation/general/skill-workflow.md#transitions) before moving between stages.
+
 Write in the user's language for a developer who has the repository but has not seen the conversation.
 Save the plan in the project's [Ezra plan directory](scripts/resolve-plan-directory.mjs) by default. In read-only mode or when the user requests chat only, present
 the plan in chat and make no filesystem changes. Leave staging and commits for a separate request.
 
 ## Check brainstorm readiness
 
-Before drafting a new plan in a file or in chat, identify the exact task slug for the current request and run
+Require a request for a plan, including one made before design confirmation. For an existing plan
+use only [optional context](../../../docs/foundation/design/plan-workflow.md#existing-plans) and proceed to scope.
+For a new plan, check [design evidence](../../../docs/foundation/design/design-readiness.md#evidence).
+Before drafting in a file or in chat, identify the exact task slug for the current request and run
 the [brainstorm validator](../ezra-brainstorming/scripts/validate-brainstorm.mjs) from the target project. Use its absolute path
 relative to this installed `SKILL.md`.
 
@@ -21,14 +26,15 @@ node "<installed-ezra-brainstorming>/scripts/validate-brainstorm.mjs" "<task-slu
 
 If the task is ambiguous, ask the user to identify it first. Use only the strict invocation above for a new
 plan, including a chat-only or read-only draft. On exit 0, read only the file printed by the validator and
-base the plan on its confirmed design. If missing, warn that no saved discussion was found for this task,
+verify that the recorded sources and choices support the confirmed design. If evidence is insufficient,
+return to brainstorming before drafting. If missing, warn that no saved discussion was found for this task,
 suggest [ezra-brainstorming](../ezra-brainstorming/SKILL.md) and stop before drafting. For any other failure,
-report the specific reason and stop.
+report the specific reason and stop. For an old format, suggest a fresh slug and leave the file intact.
 
 ## Establish the scope
 
 Start from the user's requirements, a supplied specification, or the agreed outcome of
-[ezra-brainstorming](../ezra-brainstorming/SKILL.md). Follow the [plan workflow](../../../docs/foundation/design/workflow.md)
+[ezra-brainstorming](../ezra-brainstorming/SKILL.md). Follow the [plan workflow](../../../docs/foundation/design/plan-workflow.md)
 for approval and revisions. Preserve earlier decisions and exact constraints.
 
 Use a plan path the user supplies. Otherwise, run the [plan directory resolver](scripts/resolve-plan-directory.mjs)
@@ -36,14 +42,14 @@ with Node from the target project, using the resolver's absolute path relative t
 It prints the directory under the active Codex profile's `ezra/plans/`. Match the task and scope before reusing a plan. For a revision, read the existing plan
 first and update it in place. Preserve the brainstorm field if present, other metadata, manual notes, and
 completed steps that still apply. Older plans need no new discussion to be revised. Follow the workflow's
-[context rules](../../../docs/foundation/design/workflow.md#existing-plans) for revisions. Read all supplied
+[context rules](../../../docs/foundation/design/plan-workflow.md#existing-plans) for revisions. Read all supplied
 or linked specifications. Never follow discussion links or open old records nested under plans.
 Return a materially revised plan to `draft`. Keep the status for edits that leave the agreement unchanged.
 
 When the user explicitly approves the current draft, record `approved` in chat for a chat-only plan.
 For a saved draft, change only its status to `approved` if edits are allowed. If the user wants the file
 left untouched, explain that the draft cannot run until its saved status reflects approval.
-Stop there unless the user also requests execution. In that case, follow
+Stop there unless the user also requested execution, including in advance. In that case, follow
 [ezra-executing-plans](../ezra-executing-plans/SKILL.md) within the requested scope.
 
 Check the project's instructions and configured commands. Trace the relevant entry points, callers, and tests.
@@ -138,7 +144,9 @@ plan in 2–4 bullets. Name the main changes, the expected outcome, and how it w
 highlight what changed.
 
 After the summary, report the findings and verdict of any review run for this draft. If the first review
-reopens the design, return to brainstorming and repeat strict validation before continuing the new plan.
+reopens the design, return to [brainstorming](../ezra-brainstorming/SKILL.md), obtain confirmation of the
+updated design and repeat strict validation before continuing. Keep the first review attached to the
+version it assessed.
 For later revisions, discuss open findings in chat. Explain the options and their consequences and wait for
 the user's decision before revising the affected part.
 

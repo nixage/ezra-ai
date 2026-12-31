@@ -89,7 +89,7 @@ it('shares the installed test engineer only between test creation and test revie
 it('connects installed analysis, review and planning resources across a separate Codex profile', () => {
   const files = buildSetupFiles(resources, { userHome, codexHome });
   const index = join(docsRoot, 'readme.md');
-  const workflow = join(docsRoot, 'foundation', 'design', 'workflow.md');
+  const workflow = join(docsRoot, 'foundation', 'design', 'plan-workflow.md');
   const reviewPlan = join(skillsRoot, 'ezra-review-plan', 'SKILL.md');
   const template = join(skillsRoot, 'ezra-writing-plans', 'assets', 'plan.md');
   const resolver = join(skillsRoot, 'ezra-writing-plans', 'scripts', 'resolve-plan-directory.mjs');
@@ -113,6 +113,17 @@ it('connects installed analysis, review and planning resources across a separate
   expect(roleLinks('ezra-code-review')).toEqual(
     ['ezra-architect', 'ezra-code-reviewer'].map((name) => join(agentsRoot, `${name}.toml`)),
   );
+  const general = join(docsRoot, 'foundation/general/skill-workflow.md');
+  const decisions = join(docsRoot, 'foundation/general/decision-making.md');
+  expect(links(index)).toContain(general);
+  expect(links(general)).toContain(workflow);
+  expect(links(general)).toContain(decisions);
+  for (const path of skills.filter((item) => item.split(sep)[0] === 'foundation')) {
+    const installed = join(skillsRoot, basename(dirname(path)), 'SKILL.md');
+    expect(links(general)).toContain(installed);
+    expect(links(installed)).toContain(general);
+  }
+  expect(links(brainstorming)).toContain(decisions);
   expect(links(index)).toContain(workflow);
   expect(links(workflow)).toContain(reviewPlan);
   expect(links(workflow)).toContain(executor);
@@ -133,18 +144,71 @@ it('connects installed analysis, review and planning resources across a separate
   expect(frontmatter(files.get(brainstormTemplate))).toMatchObject({
     project: 'replace-with-project-key',
     task: 'replace-with-task-slug',
-    clarity: 0,
-    goal_confirmed: false,
-    behavior_confirmed: false,
-    scope_confirmed: false,
-    constraints_confirmed: false,
-    success_criteria_confirmed: false,
+    schema_version: 2,
+    criterion_goal: 'unknown',
+    criterion_success_criteria: 'unknown',
     open_material_decisions: 0,
     design_confirmed: false,
   });
+
+  expect(String(files.get(brainstormTemplate)).match(/^criterion_\w+: unknown$/gm)).toHaveLength(24);
 
   const missing = [...files].flatMap(([file, content]) =>
     file.endsWith('.md') ? [...skillLinks(file, String(content))].filter((destination) => !files.has(destination)) : [],
   );
   expect(missing).toEqual([]);
+});
+
+it('resolves heading links in installed guides and skills, including local fragments', () => {
+  const files = buildSetupFiles(resources, { userHome, codexHome });
+  const broken: string[] = [];
+  for (const [file, content] of files) {
+    if (!file.endsWith('.md')) continue;
+    void marked.walkTokens(marked.lexer(String(content)), (token) => {
+      if (token.type !== 'link' || typeof token.href !== 'string' || !token.href.includes('#')) return;
+      const [path, anchor] = token.href.split('#');
+      if (!anchor || path?.includes('://')) return;
+      const target = path ? resolve(dirname(file), decodeURIComponent(path)) : file;
+      const headings = marked.lexer(String(files.get(target))).flatMap((entry) =>
+        entry.type === 'heading' && typeof entry.text === 'string'
+          ? [
+              entry.text
+                .toLowerCase()
+                .replace(/[^a-z0-9 -]/g, '')
+                .replaceAll(' ', '-'),
+            ]
+          : [],
+      );
+      if (!headings.includes(anchor)) broken.push(`${file} -> ${token.href}`);
+    });
+  }
+  expect(broken).toEqual([]);
+});
+
+it('links each Foundation step to the rule it uses', () => {
+  const files = buildSetupFiles(resources, { userHome, codexHome });
+  const steps = [
+    ['analyze', 'Follow the relevant path', 'general/decision-making.md#trace-the-source'],
+    ['brainstorming', 'Ask and compare', 'design/brainstorming.md#follow-an-answer'],
+    ['brainstorming', 'Confirm the design', 'design/design-readiness.md#evidence'],
+    ['writing-plans', 'Check brainstorm readiness', 'design/design-readiness.md#evidence'],
+    ['review-plan', 'Establish the review scope', 'design/plan-workflow.md#existing-plans'],
+    ['executing-plans', 'Check approval', 'design/plan-workflow.md#before-implementation'],
+    ['code-review', 'Verify and reconcile', 'testing/fixtures.md#keep-asserted-values-visible'],
+    ['create-test', 'Write the tests', 'testing/assertions.md'],
+    ['create-legacy-test', 'Capture the baseline', 'testing/fixtures.md'],
+    ['review-test', 'Check what the tests prove', 'testing/assertions.md'],
+    ['diagnose-flaky-tests', 'Isolate the cause', 'testing/fixtures.md#state-outside-the-fixture'],
+    ['mutation-testing', 'Interpret the report', 'testing/test-quality.md#coverage-and-mutation-testing'],
+  ] as const;
+  for (const [skill, heading, rule] of steps) {
+    const file = join(skillsRoot, `ezra-${skill}`, 'SKILL.md');
+    const section = String(files.get(file)).split(`\n## ${heading}\n`)[1]?.split('\n## ')[0];
+    const targets: string[] = [];
+    void marked.walkTokens(marked.lexer(section ?? ''), (token) => {
+      if (token.type === 'link' && typeof token.href === 'string')
+        targets.push(resolve(dirname(file), decodeURIComponent(token.href)));
+    });
+    expect(targets).toContain(join(docsRoot, 'foundation', rule));
+  }
 });

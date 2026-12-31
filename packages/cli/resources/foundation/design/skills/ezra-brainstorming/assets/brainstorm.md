@@ -1,46 +1,85 @@
 ---
 project: replace-with-project-key
 task: replace-with-task-slug
-clarity: 0
-goal_confirmed: false
-behavior_confirmed: false
-scope_confirmed: false
-constraints_confirmed: false
-success_criteria_confirmed: false
+schema_version: 2
 open_material_decisions: 0
 design_confirmed: false
+criterion_problem: unknown
+criterion_goal: unknown
+criterion_current_behavior: unknown
+criterion_expected_behavior: unknown
+criterion_scope: unknown
+criterion_exclusions: unknown
+criterion_constraints: unknown
+criterion_approach: unknown
+criterion_success_criteria: unknown
+criterion_architecture: unknown
+criterion_ownership: unknown
+criterion_public_contracts: unknown
+criterion_compatibility: unknown
+criterion_dependencies: unknown
+criterion_data_model: unknown
+criterion_migration: unknown
+criterion_failure_behavior: unknown
+criterion_edge_cases: unknown
+criterion_security: unknown
+criterion_performance: unknown
+criterion_concurrency: unknown
+criterion_ux: unknown
+criterion_testing_strategy: unknown
+criterion_rollout_and_rollback: unknown
 ---
 
 # [Task title]
 
-## Goal
+## criterion_problem
 
-[Who needs the change and why.]
+## criterion_goal
 
-## Expected behavior
+## criterion_current_behavior
 
-[Agreed normal and failure outcomes with concrete examples.]
+## criterion_expected_behavior
 
-## Scope and exclusions
+## criterion_scope
 
-[What the task includes and excludes.]
+## criterion_exclusions
 
-## Constraints
+## criterion_constraints
 
-[Technical, business, and compatibility constraints and their sources.]
+## criterion_approach
 
-## Success criteria
+## criterion_success_criteria
 
-[Observable outcomes that verify the design.]
+## criterion_architecture
 
-## Decisions
+## criterion_ownership
 
-- [Decision, who made it, and supporting evidence.]
+## criterion_public_contracts
+
+## criterion_compatibility
+
+## criterion_dependencies
+
+## criterion_data_model
+
+## criterion_migration
+
+## criterion_failure_behavior
+
+## criterion_edge_cases
+
+## criterion_security
+
+## criterion_performance
+
+## criterion_concurrency
+
+## criterion_ux
+
+## criterion_testing_strategy
+
+## criterion_rollout_and_rollback
 
 ## Open material decisions
 
-- [Unanswered question, options, and what changes when it is resolved.]
-
 ## Design confirmation
-
-[The user's confirmation of the current design, once received.]

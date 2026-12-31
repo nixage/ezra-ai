@@ -34,18 +34,20 @@ In your project's Codex chat, type `$` to find a skill, then send its name with 
 
 ### From Idea to Implementation
 
-1. `$ezra-brainstorming` records decisions and tracks clarity for a task. Supply an existing specification to
-   prefill the record and answer any remaining material questions.
-2. `$ezra-writing-plans` checks the saved brainstorm for at least 80% clarity, resolved material choices, and
-   your design confirmation. Without a ready record it stops before drafting, even in chat. It reviews the first
-   complete draft automatically.
-3. Discuss the findings and decide any open questions in chat, then explicitly approve the current plan. Use
-   `$ezra-review-plan` to request another review.
-4. `$ezra-executing-plans` implements the approved plan, runs its checks, and records progress.
-5. `$ezra-code-review` reviews the resulting changes for missed requirements and regressions.
+1. `$ezra-brainstorming` records decisions and their sources. Supply a specification to settle known rules.
+   Ezra asks one question at a time. For example, after you choose to keep 99 valid rows, it checks what
+   happens to them when someone uploads the corrected file.
+2. Confirm the design and request a plan. You can request the plan in advance. `$ezra-writing-plans` checks
+   the saved version 2 record even for a chat draft. All nine required criteria, the applicability of
+   fifteen conditional criteria and any task-specific questions must be settled. The percentage shows progress only.
+3. The first complete draft gets one automatic review. Resolve any open choices and approve the exact plan.
+   Use `$ezra-review-plan` for another review.
+4. `$ezra-executing-plans` requires both plan approval and a request to implement. It runs the agreed checks
+   and records progress. Request `$ezra-code-review` to check the resulting change for regressions.
 
-Review and execution both stop if the requested plan is missing. For an existing file or chat plan,
-the discussion adds context when available. Only your approval of the plan authorizes implementation.
+Delegating architecture lets Ezra decide internal responsibilities. Changes to public APIs, external
+dependencies, business rules or scope need explicit authority in each area. You retain design confirmation
+and plan approval. Review and execution require an exact plan. Existing plans work without discussion records.
 
 You can also invoke a skill on its own. Use `$ezra-analyze` to investigate existing behavior, `$ezra-create-test` to write
 tests, `$ezra-create-legacy-test` to capture current behavior before refactoring, and `$ezra-review-test` to review tests.
@@ -56,7 +58,8 @@ tests catch.
 
 Ezra stores discussions in `~/.codex/ezra/brainstorms/<project-key>/` and plans in
 `~/.codex/ezra/plans/<project-key>/`. Setting `CODEX_HOME` replaces `~/.codex` for both.
-Old discussions nested under plans stay on disk and are ignored. In `workspace-write` mode, grant
+Older discussions, including those nested under plans, stay untouched. Start a new discussion with a
+different slug if an older format occupies the same path. In `workspace-write` mode, grant
 [write access](docs/reference/configuration.md#plan-storage) only to the directories you need.
 
 To update, install the desired version of `@ezra-ai/cli` from npm. Run `ezra-ai setup --dry-run` to preview the changes,

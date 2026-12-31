@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
+import { readyBrainstorm } from './brainstorm-fixture.mjs';
 
 const design = join(import.meta.dirname, '../resources/foundation/design');
 const validator = join(design, 'skills/ezra-executing-plans/scripts/validate-plan.mjs');
@@ -144,24 +145,7 @@ describe('standalone plan validator', () => {
     const key = basename(plans());
     const slug = 'ez-42-import';
     const discussion = join(codexHome, 'ezra', 'brainstorms', key, `${slug}.md`);
-    write(
-      discussion,
-      [
-        '---',
-        `project: ${key}`,
-        `task: ${slug}`,
-        'clarity: 100',
-        'goal_confirmed: true',
-        'behavior_confirmed: true',
-        'scope_confirmed: true',
-        'constraints_confirmed: true',
-        'success_criteria_confirmed: true',
-        'open_material_decisions: 0',
-        'design_confirmed: true',
-        '---',
-        '',
-      ].join('\n'),
-    );
+    write(discussion, readyBrainstorm(key, slug));
     const check = join(design, 'skills/ezra-brainstorming/scripts/validate-brainstorm.mjs');
     expect(run(project, check, slug)).toEqual({ status: 0, stdout: discussion, stderr: '' });
 

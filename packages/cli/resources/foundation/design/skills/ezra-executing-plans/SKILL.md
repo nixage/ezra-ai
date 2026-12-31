@@ -5,6 +5,8 @@ description: Check user approval, implement or resume all or part of an existing
 
 # Execute an Implementation Plan
 
+Check [requested transitions](../../../docs/foundation/general/skill-workflow.md#transitions) before moving between stages.
+
 Work through approved tasks in dependency order. Respect any limit the user sets, including a single
 task or a stopping point. In read-only mode, inspect the plan and current state, report gaps and the
 next step in chat, and leave all files unchanged.
@@ -23,7 +25,8 @@ substitute a discussion, similar file or new draft. Use the [plan template](../e
 to recognize translated plans and short checklists.
 
 Read the entire plan and all specifications supplied separately or linked from the plan. Ignore discussion
-links, including direct links to old records. For optional context, use the exact `brainstorm` slug in
+links, including direct links to old records. Follow the [existing plan rules](../../../docs/foundation/design/plan-workflow.md#existing-plans)
+even for plans predating version 2. For optional context, use the exact `brainstorm` slug in
 the plan or chat. If absent, use only an unambiguous slug from the request or agreed context.
 Never derive it from a filename. When the slug is known, run the
 [discussion validator](../ezra-brainstorming/scripts/validate-brainstorm.mjs) from the target checkout.
@@ -37,7 +40,8 @@ Leave open choices unresolved and flag conflicts without overriding the plan. Di
 
 ## Check approval
 
-Follow the [plan workflow](../../../docs/foundation/design/workflow.md) before starting or resuming.
+Follow the [approval rules](../../../docs/foundation/design/plan-workflow.md#before-implementation) before starting or resuming.
+Require both approval of this version and an execution request, which may have been made in advance.
 For a plan that exists only in chat, verify approval in the conversation. For every saved plan, including a file
 the user wants left untouched, run the [validator](scripts/validate-plan.mjs) from the target repository
 before starting or resuming work. Use its absolute path relative to this installed `SKILL.md` and the
@@ -83,7 +87,7 @@ the regression test now passes. If an unchecked step is already implemented, ver
 result. Continue from the first unfinished step in scope.
 
 Correct an outdated path or command when the replacement is equivalent. If the plan needs a material
-change, pause execution, describe the difference, and follow the workflow for revision and renewed approval.
+change, pause execution, describe the difference, and follow the [revision rules](../../../docs/foundation/design/plan-workflow.md#revisions) for renewed approval.
 For an unresolved choice within the agreed scope, ask for the missing decision and leave dependent steps
 open while continuing independent work.
 
@@ -124,3 +128,6 @@ Set `completed` only when the entire plan and all required checks pass. Leave pa
 
 Report in the user's language. Link the plan if saved, summarize what changed and what passed, and identify
 any deviations, unverified work, and the next unfinished step. Claim completion only for the verified scope.
+
+After finishing the requested implementation, run [Code Review](../ezra-code-review/SKILL.md) if already
+requested. Otherwise offer it and wait. Keep a blocked or partial plan open.

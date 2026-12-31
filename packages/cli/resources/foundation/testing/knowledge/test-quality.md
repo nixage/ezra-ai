@@ -34,11 +34,15 @@ exposes the change.
 | The changed code never ran | The selected tests did not reach it | Check the test selection and missing scenarios |
 | A change survives on a specified boundary | The suite may miss a real defect | Add the smallest input that separates the required and changed outcomes |
 | A change affects an undocumented default | The intended behavior is unclear | Resolve the requirement before writing an expectation |
-| Both versions behave identically for all allowed inputs | The mutation is equivalent within that domain | Explain why no observable result can differ |
+| Both versions agree on every specified outcome, including required rejections | The mutation is equivalent within that domain | Explain why no observable result can differ |
 | The run fails during setup | The run gives no evidence about the behavior | Fix the setup and repeat the comparison |
 
 For integer counts, `count <= 100` and `count < 101` are equivalent. The same argument would fail for fractional
 inputs. A few matching examples alone cannot establish equivalence.
+
+Check the required rejections too. Changing `count <= 100` to `count <= 101` preserves every valid
+batch but accepts a batch that must fail. A failed search for a distinguishing input leaves a mutation
+unresolved. Claim equivalence only when the observable results and side effects agree across the contract.
 
 A mutation score reports the share of counted mutations that the suite detected. Compare scores over the same
 code and mutation types. Check how the report counts uncovered code, timeouts, invalid changes, and exclusions.
@@ -46,18 +50,20 @@ Excluding a surviving mutation can raise the score without improving a single te
 
 ## Intermittent failures
 
-Keep the first failure, revision, inputs, random seed, execution order, and worker count. A passing retry on the
-same revision is a reason to investigate. The defect may be in the test, the product, or the environment.
+Preserve the first failure, revision, failing test, command, expected and actual result, last completed step,
+inputs, seed, order, worker count and environment where available. A passing retry leaves the cause open.
+Use comparisons that can distinguish a product failure from test interference or environmental changes.
 
-- A failure that follows another test suggests [shared state](fixtures.md). Reproduce the sequence and isolate
-  the resource they share.
-- A failure under parallel execution may indicate competing writes or an unsafe assumption about completion order.
-  Compare the final state with the [concurrency guarantee](integration.md).
-- A failure that depends on timing may mean the test observed an intermediate state. Wait for the promised event
-  and preserve any checks on required intermediate behavior.
+| Failure pattern | Comparison | Evidence to look for |
+| --- | --- | --- |
+| Passes alone | Run the failing case with and without the smallest preceding sequence that triggers it | A changed [fixture or shared resource](fixtures.md) |
+| Fails in parallel | Compare the original worker count with a serial run, then isolate the contested resource | A shared key, file, or port, or a [product race](integration.md) |
+| Fails on particular machines or dates | Reuse the seed and vary the clock, time zone, locale, or environment separately | An input that differs between runs |
+| Sometimes misses an event | Compare the action, event, and [assertion](assertions.md) in the trace | A late subscription, a stale observation, or an action that never completed |
 
-Recheck the original conditions and vary the order or parallelism. Record unresolved failures and the risk left
-uncovered if a test is temporarily excluded.
+For timing issues, wait for the promised event and preserve checks on required intermediate behavior.
+A changed assertion can hide the original failure. Recheck the original conditions and vary the suspected cause.
+Record any unresolved failure and the risk left uncovered by a temporary exclusion.
 
 ## Interpret trends in context
 

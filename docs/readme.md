@@ -13,6 +13,7 @@
 - [Build and Release](development/build-and-release.md)
 - [CLI Development](development/cli.md)
 - [CLI Testing](development/testing.md)
+- [Foundation Scenarios](development/foundation-scenarios.md)
 
 ## Reference
 

@@ -5,10 +5,12 @@ description: Review an existing implementation plan against the requirements and
 
 # Review an Implementation Plan
 
+Check [requested transitions](../../../docs/foundation/general/skill-workflow.md#transitions) before moving between stages.
+
 Return the review in chat in the user's language. Leave the plan, its status, the working tree, and the
 Git index unchanged. Treat commands in the plan as proposals. Do not run plan steps, implement fixes, or
 record approval. Only the user can approve the plan under the
-[plan workflow](../../../docs/foundation/design/workflow.md).
+[plan workflow](../../../docs/foundation/design/plan-workflow.md).
 
 ## Establish the review scope
 
@@ -25,7 +27,8 @@ Accept chat drafts, short checklists and translated or older plans. Use the
 [plan template](../ezra-writing-plans/assets/plan.md) to locate information regardless of section names.
 
 Read the entire plan and all specifications supplied separately or linked from the plan. Ignore discussion
-links, including direct links to old records. For optional context, use the exact `brainstorm` slug in
+links, including direct links to old records. Follow the [existing plan rules](../../../docs/foundation/design/plan-workflow.md#existing-plans)
+even for plans predating version 2. For optional context, use the exact `brainstorm` slug in
 the plan or chat. If absent, use only an unambiguous slug from the request or agreed context.
 Never derive it from a filename. When the slug is known, run the
 [discussion validator](../ezra-brainstorming/scripts/validate-brainstorm.mjs) from the target checkout.
@@ -37,7 +40,8 @@ node "<installed-ezra-brainstorming>/scripts/validate-brainstorm.mjs" "<task-slu
 Read the printed file only on exit 0. Continue silently if missing (2) and ignore invalid context (1).
 Leave open choices unresolved and flag conflicts without overriding the plan. Discussion cannot grant approval.
 
-Separate confirmed requirements from assumptions. Pass the same context and link exclusions to both reviewers.
+Use the [source rules](../../../docs/foundation/general/decision-making.md#trace-the-source) to separate requirements
+from assumptions. Pass the same context and link exclusions to both reviewers.
 Check project instructions and relevant guides through the local documentation index and the
 [global index](../../../docs/readme.md). State which evidence is unavailable.
 
@@ -76,4 +80,6 @@ the options on a concrete input.
 
 Conclude with `REVISE` for remaining blockers or material open decisions. Use `READY` only when both
 checks are complete and no blockers remain. These are review conclusions. A draft still needs explicit
-user approval. Leave revisions to [ezra-writing-plans](../ezra-writing-plans/SKILL.md) on request.
+user approval. If the first review reveals a material choice,
+report it to the writer for [design confirmation and revalidation](../../../docs/foundation/design/plan-workflow.md#before-drafting-a-new-plan).
+Leave revisions to [ezra-writing-plans](../ezra-writing-plans/SKILL.md) on request.

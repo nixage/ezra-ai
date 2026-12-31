@@ -5,6 +5,8 @@ description: Run a configured mutation test suite or analyze an existing report 
 
 # Assess Tests with Mutation Testing
 
+Identify the [requested testing outcome](../../../docs/foundation/general/skill-workflow.md#choose-a-skill) before running checks or editing.
+
 Identify the requested files, behavior, and test suites. For a report review, check the revision, scope, and
 baseline recorded in the report. Keep the review read-only and flag missing evidence or differences from the
 current code.
@@ -22,19 +24,12 @@ isolated copy if the runner rewrites source files.
 
 ## Interpret the report
 
-Read the [mutation results](../../../docs/foundation/testing/test-quality.md) against the public contract.
-For each surviving change in scope, locate the original and altered expressions and trace their effects to the
-caller. Look for a distinguishing input, including one the contract requires the system to reject.
-
-| Evidence | Conclusion and response |
-| --- | --- |
-| A specified result changes | Identify the missing [scenario](../../../docs/foundation/testing/principles.md) or weak [assertion](../../../docs/foundation/testing/assertions.md). |
-| The difference depends on an unspecified rule | Show the competing outcomes and flag the decision for clarification. |
-| All allowed inputs produce the same observable effects | Explain why the change is equivalent within that domain. |
-| Evidence is insufficient | Keep the mutation unresolved and name the missing constraint or observation. |
-
-Separate uncovered code, timeouts, invalid mutations, and runner errors from survivors. Use the report's scoring
-rules if available. A failed search for a distinguishing input alone cannot establish equivalence.
+Use the [mutation criteria](../../../docs/foundation/testing/test-quality.md#coverage-and-mutation-testing)
+to separate survivors from uncovered code, timeouts, invalid mutations and runner failures.
+Trace each surviving change to a caller. Try both accepted inputs and required rejections.
+For a difference, identify the missing [scenario](../../../docs/foundation/testing/principles.md)
+or weak [assertion](../../../docs/foundation/testing/assertions.md). For an unspecified rule, show the
+competing outcomes and ask for clarification. Use the report's scoring rules when available.
 
 ## Verify and report
 
