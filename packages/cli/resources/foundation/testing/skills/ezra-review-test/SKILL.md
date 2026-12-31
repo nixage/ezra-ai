@@ -28,6 +28,8 @@ yourself and label the result as self-review.
 - Read the name alongside the [assertions](../../../docs/foundation/testing/assertions.md). Trace the setup
   and action to confirm the intended condition is reached and the assertion must run. Look for swallowed failures,
   unfinished asynchronous work, and expected values computed by the code under test.
+- Check that [mocked values verified by each assertion](../../../docs/foundation/testing/fixtures.md#keep-asserted-values-visible)
+  are explicit in the test body. For a visibility issue, identify the assertion and the values hidden by setup.
 - Identify which collaborators make the decision. Check whether a
   [test double](../../../docs/foundation/testing/test-doubles.md) supplies the very result the test claims
   to verify. For an [integration test](../../../docs/foundation/testing/integration.md), trace what actually
@@ -43,9 +45,9 @@ Compare the [required scenarios](../../../docs/foundation/testing/principles.md)
 Start with past defects, boundaries, and failure paths. For [end-to-end journeys](../../../docs/foundation/testing/e2e.md),
 check that the test reaches the user's outcome. Look for existing coverage before reporting a gap.
 
-For each concern, give a concrete faulty outcome that would pass or a correct outcome that would fail. Drop any
-finding that the existing checks disprove. If a limit, default, or rounding rule has no confirmed requirement,
-describe the ambiguity separately. A missing test alone does not establish a product defect.
+For each behavioral concern, give a concrete faulty outcome that would pass or a correct outcome that would
+fail. Drop any finding that the existing checks disprove. If a limit, default, or rounding rule has no confirmed
+requirement, describe the ambiguity separately. A missing test alone does not establish a product defect.
 
 ## Report
 
@@ -53,7 +55,7 @@ Verify the independent findings against the reviewed version before combining th
 Merge duplicates, resolve disagreements with evidence and give one report. Identify which checks were
 independent and any that could not be completed.
 
-Lead with the highest-impact findings. Give the file and line, scenario, counterexample, consequence, and smallest
-useful test change. For a missing case, point to the relevant behavior or nearest test. Separate test weaknesses
-from confirmed product defects. State explicitly when there are no findings. Summarize coverage, checks performed,
-and anything that could not be verified.
+Lead with the highest-impact findings. Give the file and line, scenario, consequence, and smallest useful test
+change. Include the counterexample for behavioral concerns. For a missing case, point to the relevant behavior
+or nearest test. Separate test weaknesses from confirmed product defects. State explicitly when there are no
+findings. Summarize coverage, checks performed, and anything that could not be verified.

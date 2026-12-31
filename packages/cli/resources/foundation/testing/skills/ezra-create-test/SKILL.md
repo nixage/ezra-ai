@@ -58,4 +58,7 @@ For a regression, verify failure for the expected reason before the fix and succ
 are available. If a test exposes a product defect, check the setup, keep the contract-based expectation, and change
 product code only when the request includes a fix.
 
+[Review every added or modified test against the applicable guides](../../../docs/foundation/testing/test-quality.md#review-test-changes)
+before completing the task.
+
 Report the scenarios and levels covered, commands and results, and any skipped or unverified behavior.

@@ -35,5 +35,7 @@ For diagnosis alone, report the evidence without editing the project. When a fix
 demonstrated cause and preserve the original behavioral check. Extra retries, longer waits, and skipped assertions
 can hide the failure. Rerun the original reproduction and vary the implicated condition to check the fix.
 
+If the fix changes tests, [review those tests against the applicable guides](../../../docs/foundation/testing/test-quality.md#review-test-changes).
+
 Report the reproduction command, results by condition, suspected or confirmed cause, and remaining uncertainty.
 Distinguish failures in the product, the test, and the environment.

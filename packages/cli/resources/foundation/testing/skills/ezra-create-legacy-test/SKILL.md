@@ -38,5 +38,8 @@ For a characterization-only request, leave production code unchanged. If a refac
 a passing baseline first, then rerun the same tests after each relevant change. Investigate a difference before
 updating any expectation. For an intentional behavior change, identify the new requirement and cover it explicitly.
 
+[Review every added or modified test against the applicable guides](../../../docs/foundation/testing/test-quality.md#review-test-changes)
+before completing the task.
+
 Report the baseline, behaviors captured, unexpected observations, and test results. State which comparisons remain
 unverified.
