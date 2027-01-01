@@ -13,7 +13,7 @@ a particular technology. Apply the [decision rules](decision-making.md) when the
 
 | Request | Skill and input | Result and next action |
 | --- | --- | --- |
-| Explain a failure or assess impact | [Analyze](../../../../.agents/skills/ezra-analyze/SKILL.md) with a question, revision and available observations | Report evidence and uncertainty. Offer a design discussion if a choice remains. |
+| Explain behavior, diagnose a failure or assess impact | [Analyze](../../../../.agents/skills/ezra-analyze/SKILL.md) with a question, revision and available observations | Report evidence and uncertainty. Recommend action when the findings warrant it. Offer a design discussion if a choice remains. |
 | Decide what to build | [Brainstorming](../../../../.agents/skills/ezra-brainstorming/SKILL.md) with an idea or specification | Record decisions and seek design confirmation. Continue to a requested plan only after confirmation. |
 | Draft a plan | [Writing Plans](../../../../.agents/skills/ezra-writing-plans/SKILL.md) with a validated design | Review the first complete draft once automatically, then present it for approval. |
 | Check a plan | [Review Plan](../../../../.agents/skills/ezra-review-plan/SKILL.md) with the exact file or chat draft | Report READY or REVISE. Leave edits and approval to separate steps. |

@@ -116,6 +116,11 @@ it('connects installed analysis, review and planning resources across a separate
   const general = join(docsRoot, 'foundation/general/skill-workflow.md');
   const decisions = join(docsRoot, 'foundation/general/decision-making.md');
   expect(links(index)).toContain(general);
+  for (const name of ['analysis-methodology.md', 'risk-assessment.md', 'recommendations.md']) {
+    const guide = join(docsRoot, 'foundation/analysis', name);
+    expect(files.has(guide)).toBe(true);
+    expect(links(index)).toContain(guide);
+  }
   expect(links(general)).toContain(workflow);
   expect(links(general)).toContain(decisions);
   for (const path of skills.filter((item) => item.split(sep)[0] === 'foundation')) {
@@ -188,6 +193,9 @@ it('resolves heading links in installed guides and skills, including local fragm
 it('links each Foundation step to the rule it uses', () => {
   const files = buildSetupFiles(resources, { userHome, codexHome });
   const steps = [
+    ['analyze', 'Follow the relevant path', 'analysis/analysis-methodology.md'],
+    ['analyze', 'Follow the relevant path', 'analysis/risk-assessment.md'],
+    ['analyze', 'Answer in proportion to the question', 'analysis/recommendations.md'],
     ['analyze', 'Follow the relevant path', 'general/decision-making.md#trace-the-source'],
     ['brainstorming', 'Ask and compare', 'design/brainstorming.md#follow-an-answer'],
     ['brainstorming', 'Confirm the design', 'design/design-readiness.md#evidence'],

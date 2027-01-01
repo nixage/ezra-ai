@@ -16,7 +16,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 
 import workspace from '../../../package.json' with { type: 'json' };
@@ -262,6 +262,16 @@ describe('build:packages:all', () => {
     expect(readFileSync(legacy, 'utf8')).toBe('---\nclarity: 100\n---\n');
     const index = readFileSync(join(profile, 'ezra/docs/readme.md'), 'utf8');
     expect(index).toContain('(foundation/general/skill-workflow.md)');
+    const analyze = join(userHome, '.agents/skills/ezra-analyze/SKILL.md');
+    const guideLinks = [...readFileSync(analyze, 'utf8').matchAll(/\]\(([^()]+\/analysis\/[^()]+\.md)\)/g)].map(
+      ([, href]) => resolve(dirname(analyze), decodeURIComponent(href!)),
+    );
+    for (const name of ['analysis-methodology.md', 'risk-assessment.md', 'recommendations.md']) {
+      const guide = join(profile, 'ezra/docs/foundation/analysis', name);
+      expect(index).toContain(`(foundation/analysis/${name})`);
+      expect(guideLinks).toContain(guide);
+      expect(readFileSync(guide, 'utf8').trim()).not.toBe('');
+    }
     const skill = join(userHome, '.agents/skills/ezra-brainstorming/SKILL.md');
     const link = /\(([^()]+general\/decision-making\.md)\)/.exec(readFileSync(skill, 'utf8'))?.[1];
     expect(link).toBeDefined();
