@@ -23,17 +23,33 @@ on a missing version, input or environment, identify what can still be establish
 
 ## Follow the relevant path
 
+Use the [analysis methodology](../../../docs/foundation/analysis/analysis-methodology.md) to trace
+a concrete case and test competing explanations. Cover the parts that answer the user's question.
+
 - **Behavior analysis.** Follow one concrete input from the caller through the conditions, configuration
   and state changes that determine the result. Show the observable output or side effect. When a branch
-  matters, give an input that takes the other path.
-- **Root cause analysis.** Compare the reported outcome with the expected one. Trace the first point
+  matters, give an input that takes the other path. If the behavior can cause a problem, explain the
+  consequence and recommend how to address it.
+- **Root cause analysis.** Use this path whenever the user asks why a case failed, including
+  expected validation failures. Compare the reported outcome with the expected one. Trace the first point
   where they diverge and check a working case when available. Compare plausible causes against the
   relevant inputs, logs, tests and recent changes. Look for evidence that would rule each cause out.
-  A reachable code path alone cannot establish that it ran during a particular incident.
+  A reachable code path alone cannot establish that it ran during a particular incident. For example,
+  two branches can return the same error. Recommend action for a confirmed cause. For competing
+  hypotheses, give the confidence and supporting evidence for each, the observation that distinguishes
+  them and what to do for each possible result.
 - **Impact analysis.** State the current contract and the exact proposed difference. Trace direct and
   indirect consumers across public interfaces, stored data and configuration as relevant. Show which
   callers would change behavior, which remain compatible and why. Identify consumers outside the
-  inspected scope whose compatibility is unknown.
+  inspected scope whose compatibility is unknown. When the change creates a risk or a material
+  trade-off, recommend a course of action and explain its cost.
+
+For any [risk](../../../docs/foundation/analysis/risk-assessment.md), connect the triggering condition
+to the affected consumer and consequence. Check safeguards. Separate severity, likelihood and
+confidence in the evidence. When exposure is unknown, report likelihood as unknown and name the
+smallest read-only check for the triggering condition. For example, a directory listing can show
+whether a cleanup would affect personal files on one installation. Keep checks outside the user's
+scope as suggestions.
 
 When sources disagree, [classify the evidence](../../../docs/foundation/general/decision-making.md#trace-the-source)
 and leave any policy choice to the developer. For API impact, check [both sides of the contract](../../../docs/foundation/testing/contracts.md#verify-both-sides).
@@ -59,13 +75,24 @@ fails, apply the relevant criteria yourself and disclose that limitation.
 ## Answer in proportion to the question
 
 Lead with the answer. For a direct question, give the result, the decisive condition and a verified
-`path:line`. Omit unrelated findings. For a complex investigation, distinguish the following in
-the user's language.
+`path:line`. Even a short diagnosis needs an actionable recommendation. For example, if the input
+exceeds a documented limit, say what the caller can submit within that limit. Omit unrelated findings.
+For a complex investigation, distinguish the following in the user's language.
 
 - **Evidence** — cite the precise code, configuration, test or observed result that supports each claim.
 - **Inference** — explain what follows from that evidence. When several explanations remain, rank them
   by support and justify high, medium or low confidence in each, including any contrary evidence.
 - **Unknown** — state what is unresolved and the smallest read-only observation that would settle it.
+
+Ground each [recommendation](../../../docs/foundation/analysis/recommendations.md) in the findings,
+dependencies and risks within scope. Explain why it helps. When a condition is unverified, state the
+assumption, justify your confidence and describe the smallest read-only check and how its result
+would change the advice. If no cause has support, identify the missing evidence.
+
+Choose the format that makes the result easiest to use. A table can compare risks and a diagram can
+clarify dependencies. Before answering, check coverage of the question, sources and revision, the
+recommendation required by each relevant path, remaining uncertainty and the limits of the request.
+Perform this check yourself without adding a checklist to the answer.
 
 When the answer exposes a design choice, offer brainstorming or continue if already requested.
 Omit empty sections. Avoid inventing alternatives or reporting checks you did not perform.
