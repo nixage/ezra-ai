@@ -10,7 +10,7 @@ CLI source and unit tests live in `packages/cli/bin/`. Packaging and release wor
 
 ## Entry Point
 
-`ezra-ai setup` is the public installation command. Parse options before resolving the profile or inspecting target files. Codex is the default and the implemented provider. Keep help and version available outside a repository.
+`ezra-ai setup` installs or updates resources. `ezra-ai reinstall` repairs an existing installation. Parse options before resolving the profile or inspecting target files. Codex is the default and the implemented provider. Keep help and version available outside a repository.
 
 ## Resolve Paths
 
@@ -18,7 +18,9 @@ Resolve packaged resources from the `resources/` directory inside the installed 
 
 ## Write Files Safely
 
-Build the complete [installation plan](../architecture/synchronization.md#planning-changes) before applying it. Check ownership and file content again before replacing a managed file. Preserve bytes outside the managed instructions block, record the manifest last, and report remaining work after interruptions.
+Keep command options, output and confirmation in the CLI and command handlers. Both commands use `bin/synchronization/plan.mjs` to build the complete [installation plan](../architecture/synchronization.md#planning-changes) without writing. Share resource mapping, path checks, ownership, manifest handling and instructions parsing. Only setup can initialize ownership. Only reinstall can schedule a restore.
+
+Pass the original plan to `apply.mjs` after any required confirmation. A fresh plan can detect changes during confirmation but must never replace the one the user approved. Check ownership and file content again before replacing a managed file. Preserve bytes outside the managed instructions block, publish the manifest last and verify the final state before reporting reinstall success. Report completed actions if a write fails.
 
 ## Verify the Change
 

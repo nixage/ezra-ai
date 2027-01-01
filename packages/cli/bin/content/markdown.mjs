@@ -23,10 +23,11 @@ export function frontmatter(content, path) {
   const [prefix, header, body] = content.replace(/^\uFEFF/, '').split(/^---[ \t]*\r?$/m, 3);
   if (prefix !== '' || header === undefined || body === undefined) return {};
   try {
-    const value = parse(header);
+    // Parser warnings include source lines. Keep syntax errors fatal without printing excerpts.
+    const value = parse(header, { logLevel: 'error' });
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch (error) {
-    throw new Error(`Invalid YAML frontmatter in "${path}". ${error instanceof Error ? error.message : error}`);
+    throw new Error(`Invalid YAML frontmatter in "${path}".`, { cause: error });
   }
 }
 

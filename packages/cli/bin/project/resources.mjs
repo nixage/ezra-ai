@@ -5,20 +5,31 @@ import { fileURLToPath } from 'node:url';
 import { validateAgent } from '../content/agent.mjs';
 import { relocateLinks } from '../content/links.mjs';
 import { documentRow, frontmatter, renderTemplate } from '../content/markdown.mjs';
-import { assertRelativePath, codex, docsDirectory, globalIndex, moduleIds, pathKey } from './paths.mjs';
+import { assertRelativePath, codex, displayPath, docsDirectory, globalIndex, moduleIds, pathKey } from './paths.mjs';
 
 export function resolvePackageResources() {
   return fileURLToPath(new URL('../../resources', import.meta.url));
 }
 
+export class ResourceSymlinkError extends Error {
+  /** @param {string} path */
+  constructor(path) {
+    super(
+      `Unexpected symbolic link in package resources at "${displayPath(path)}". Restore the CLI package and retry.`,
+    );
+  }
+}
+
 /** @param {string} root */
 function installedModules(root) {
-  if (lstatSync(root).isSymbolicLink()) {
-    throw new Error(`Unexpected symbolic link at the package resources root "${root}".`);
+  if (lstatSync(root).isSymbolicLink()) throw new ResourceSymlinkError(root);
+  const modules = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (!moduleIds.includes(entry.name)) continue;
+    if (entry.isSymbolicLink()) throw new ResourceSymlinkError(join(root, entry.name));
+    if (entry.isDirectory()) modules.push(entry.name);
   }
-  return readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && moduleIds.includes(entry.name))
-    .map((entry) => entry.name);
+  return modules;
 }
 
 /**
@@ -28,7 +39,7 @@ function installedModules(root) {
 function listFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
-    if (entry.isSymbolicLink()) throw new Error(`Unexpected symbolic link in package resources at "${path}".`);
+    if (entry.isSymbolicLink()) throw new ResourceSymlinkError(path);
     if (entry.isDirectory()) return listFiles(path).map((file) => `${entry.name}/${file}`);
     return entry.isFile() ? [entry.name] : [];
   });
