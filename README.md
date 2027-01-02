@@ -66,6 +66,11 @@ To update, install the desired version of `@ezra-ai/cli` from npm. Run `ezra-ai 
 then run `ezra-ai setup`. If setup reports a conflict or an incomplete installation, follow the
 [recovery instructions](docs/architecture/synchronization.md#interrupted-writes).
 
-- [Setup command and installation paths](docs/reference/cli.md)
+If a managed file was edited by mistake, run `ezra-ai reinstall --dry-run` to see what the installed CLI
+would restore. Save any edits you want to keep, then run `ezra-ai reinstall` and confirm. For example,
+Ezra can restore a damaged `SKILL.md` while leaving a personal `notes.md` beside it untouched.
+Regular setup protects local edits. `setup --force` only adds identical copies to Ezra's records.
+
+- [Setup, reinstall and installation paths](docs/reference/cli.md)
 - [Codex profile](docs/reference/configuration.md)
 - [Build and release](docs/development/build-and-release.md)

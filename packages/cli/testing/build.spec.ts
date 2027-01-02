@@ -231,6 +231,16 @@ describe('build:packages:all', () => {
     expect(help).toContain('setup');
     expect(help).not.toMatch(/^\s+(?:init|sync|check|generate)\s/m);
     expect(cli('setup', '--help')).toContain('codex');
+    expect(help).toContain('reinstall');
+    const recovery = cli('reinstall', '--help').replace(/\s+/g, ' ');
+    expect(recovery).toContain('--dry-run');
+    expect(recovery).toContain('--yes');
+    expect(recovery).toMatch(/local edits.*lost/i);
+    expect(recovery).toMatch(/concurrent edit.*between the last read and replacement or deletion.*unnoticed/i);
+    expect(recovery).toMatch(
+      /fix the cause.*same CLI version and profile.*ezra-ai reinstall --dry-run.*review.*ezra-ai reinstall\b/i,
+    );
+    expect(existsSync(profile)).toBe(false);
     expect(cli('setup', '--agents', 'codex', '--dry-run')).toContain('AGENTS.md');
     expect(readdirSync(userHome)).toEqual([]);
     cli('setup', '--agents', 'codex');
@@ -263,6 +273,29 @@ describe('build:packages:all', () => {
     const index = readFileSync(join(profile, 'ezra/docs/readme.md'), 'utf8');
     expect(index).toContain('(foundation/general/skill-workflow.md)');
     const analyze = join(userHome, '.agents/skills/ezra-analyze/SKILL.md');
+    const linkedGuide = join(profile, 'ezra/docs/foundation/analysis/analysis-methodology.md');
+    const cleanSkill = readFileSync(analyze);
+    const cleanGuide = readFileSync(linkedGuide);
+    const notes = join(dirname(analyze), 'notes.md');
+    const personal = Buffer.from('local notes\r\n');
+    writeFileSync(analyze, 'damaged');
+    writeFileSync(notes, personal);
+    rmSync(linkedGuide);
+    const preview = cli('reinstall', '--dry-run');
+    expect(preview).toContain('restore ' + analyze);
+    expect(preview).toContain('create ' + linkedGuide);
+    expect(preview).toContain(toolkit.version);
+    expect(preview).toContain(profile);
+    expect(readFileSync(analyze, 'utf8')).toBe('damaged');
+    expect(existsSync(linkedGuide)).toBe(false);
+    expect(readFileSync(notes)).toEqual(personal);
+    expect(cli('reinstall', '--yes')).toContain('Reinstall complete');
+    expect(readFileSync(analyze)).toEqual(cleanSkill);
+    expect(readFileSync(linkedGuide)).toEqual(cleanGuide);
+    expect(readFileSync(notes)).toEqual(personal);
+    expect(cli('--version').trim()).toBe(toolkit.version);
+    expect(cli('reinstall', '--dry-run')).toContain('No changes.');
+    expect(cli('setup')).toContain('No changes.');
     const guideLinks = [...readFileSync(analyze, 'utf8').matchAll(/\]\(([^()]+\/analysis\/[^()]+\.md)\)/g)].map(
       ([, href]) => resolve(dirname(analyze), decodeURIComponent(href!)),
     );

@@ -1,6 +1,6 @@
 ---
 title: Ezra CLI Reference
-description: How to preview and apply Ezra setup and locate the installed Codex resources.
+description: How to install, update and restore Ezra resources in the active Codex profile.
 ---
 
 # Ezra CLI Reference
@@ -15,7 +15,7 @@ To run setup without a global installation, use `npx @ezra-ai/cli setup`.
 
 ## Help and Version
 
-`ezra-ai --help` lists commands. Use `ezra-ai setup --help` for setup options and `ezra-ai --version` for the installed version.
+`ezra-ai --help` lists commands. Use `ezra-ai setup --help` or `ezra-ai reinstall --help` for command options and `ezra-ai --version` for the installed version.
 
 ## Setup
 
@@ -43,6 +43,26 @@ Setup registers the first Codex profile used under an OS user account before wri
 
 Paths under `~/.codex` follow the selected [Codex profile](configuration.md). An update refreshes resources and preserves the text outside the Ezra block. Run setup again after installing a new package version.
 
+## Reinstall
+
+```sh
+ezra-ai reinstall --dry-run
+ezra-ai reinstall
+```
+
+Use reinstall to repair an existing installation. It reads the resources bundled with the running CLI and shows its version and the selected profile. It leaves the npm installation and the current project alone. The profile must own the installation and have a valid manifest. For a first installation, use `setup`.
+
+Setup protects local edits even with `--force`. Reinstall can discard them. Review the paths before typing `y` or `yes`. Pressing Enter, declining, interrupting the prompt or ending input cancels the operation. An up-to-date profile needs no confirmation.
+
+| Option | Purpose |
+| --- | --- |
+| `--dry-run` | Preview without prompting or writing, even with `--yes`. |
+| `--yes` | Skip confirmation. Required to apply changes without an interactive terminal. All checks still run. |
+
+The preview lists `create` for missing files, `update` for ordinary replacements and `delete` for unchanged files retired by this release. A `restore` **discards local edits** to a tracked file or the Ezra instructions block. Save those edits separately before confirming. An `adopt` adds an exact copy at the expected path to the manifest without rewriting it. Future updates can replace or remove the adopted file.
+
+The first conflict stops planning before any action list, prompt or write. Resolve that conflict and preview again. See [Setup and Recovery](../architecture/synchronization.md) for interrupted writes and concurrent edits.
+
 ## Exit Codes
 
-Setup returns `0` for a successful install or preview, including an up-to-date installation. It returns `1` for invalid arguments, a conflict, or a file operation error. See [Setup and Recovery](../architecture/synchronization.md) for conflict and retry behavior.
+Both commands return `0` on success, including a preview or an up-to-date installation. Cancelling the reinstall prompt also returns `0`. Invalid arguments, conflicts, failed verification and file errors return `1`, as does a noninteractive reinstall that needs confirmation.

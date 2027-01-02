@@ -44,6 +44,22 @@ it('previews the same global writes as setup, leaves cwd alone, and writes nothi
   expect(repeat.writes).toEqual([]);
 });
 
+it('protects a locally edited tracked skill even with --force', () => {
+  const { run, userHome } = repository;
+  expect(run('setup').status).toBe(0);
+  const file = join(userHome, skill);
+  write(file, 'Local edits.\n');
+  const before = snapshot(userHome);
+
+  for (const args of [[], ['--force']]) {
+    const result = run('setup', ...args);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(file);
+    expect(result.writes).toEqual([]);
+    expect(snapshot(userHome)).toEqual(before);
+  }
+});
+
 it('moves managed guides from the former global directory and preserves personal files', () => {
   const { codexHome, run, userHome } = repository;
   const legacyGuide = join(codexHome, 'ezra/docs/global/foundation/testing/assertions.md');
@@ -520,8 +536,11 @@ it('retries when an upgraded instructions block reached disk but the manifest di
   const manifest = join(codexHome, 'ezra/manifest.json');
   expect(run('setup').status).toBe(0);
   const oldManifest = readFileSync(manifest);
-  const implementation = join(packageRoot, 'bin/commands/setup.mjs');
-  write(implementation, readFileSync(implementation, 'utf8').replace('Read the [Ezra', 'Consult the [Ezra'));
+  const implementation = join(packageRoot, 'bin/synchronization/instructions.mjs');
+  const original = readFileSync(implementation, 'utf8');
+  const updated = original.replace('Read the [Ezra', 'Consult the [Ezra');
+  expect(updated).not.toBe(original);
+  write(implementation, updated);
 
   const failed = runWithFault(
     `

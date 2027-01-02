@@ -19,6 +19,19 @@ describe('ezra-ai', () => {
     expect(result.writes).toEqual([]);
   });
 
+  it('describes recovery and rejects setup-only flags without touching a profile', () => {
+    expect(repository.run('--help').stdout).toContain('reinstall');
+    const help = repository.run('reinstall', '--help');
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain('--dry-run');
+    expect(help.stdout).toContain('--yes');
+    expect(help.writes).toEqual([]);
+    const unknown = repository.run('reinstall', '--force');
+    expect(unknown.status).toBe(1);
+    expect(unknown.stderr).toContain('--force');
+    expect(unknown.writes).toEqual([]);
+  });
+
   it('reports the installed package version', () => {
     const result = repository.run('--version');
 
